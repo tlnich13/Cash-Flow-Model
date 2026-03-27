@@ -1,0 +1,3195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meridian — Family Office Cash Flow Projector</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&family=Haas+Grot+Text:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f0e;
+    --bg2: #141716;
+    --bg3: #1c1f1d;
+    --bg4: #252927;
+    --border: #2e3330;
+    --border2: #3a3f3c;
+    --text: #e8ece9;
+    --text2: #9aa39b;
+    --text3: #6b746c;
+    --gold: #c9a84c;
+    --gold2: #e2c47a;
+    --green: #4caf7d;
+    --red: #e05c5c;
+    --blue: #5b9bd5;
+    --purple: #9b7fd4;
+    --accent: #c9a84c;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 14px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-weight: 300;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg2);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    font-weight: 300;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+  }
+  .logo span { color: var(--text2); font-style: italic; }
+  .header-right { display: flex; gap: 12px; align-items: center; }
+
+  /* LAYOUT */
+  .app { display: flex; flex: 1; height: calc(100vh - 56px); overflow: hidden; }
+  .sidebar {
+    width: 320px;
+    min-width: 320px;
+    border-right: 1px solid var(--border);
+    background: var(--bg2);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* SIDEBAR */
+  .sidebar-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .sidebar-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+  .sidebar-list { flex: 1; overflow-y: auto; padding: 8px 0; }
+  .asset-item {
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .asset-item:hover { background: var(--bg3); }
+  .asset-item.active { background: var(--bg3); border-left: 2px solid var(--gold); }
+  .asset-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .asset-info { flex: 1; min-width: 0; }
+  .asset-name { font-size: 0.85rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .asset-type { font-size: 0.7rem; color: var(--text3); margin-top: 2px; }
+  .asset-amount { font-size: 0.78rem; color: var(--text2); font-weight: 500; }
+  .sidebar-actions { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+
+  /* BUTTONS */
+  .btn {
+    padding: 7px 14px;
+    border-radius: 3px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 400;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1px solid transparent;
+    letter-spacing: 0.04em;
+  }
+  .btn-gold {
+    background: var(--gold);
+    color: #0d0f0e;
+    border-color: var(--gold);
+    font-weight: 500;
+  }
+  .btn-gold:hover { background: var(--gold2); border-color: var(--gold2); }
+  .btn-outline {
+    background: transparent;
+    color: var(--text2);
+    border-color: var(--border2);
+  }
+  .btn-outline:hover { border-color: var(--text3); color: var(--text); }
+  .btn-danger { background: transparent; color: var(--red); border-color: var(--red); }
+  .btn-danger:hover { background: rgba(224,92,92,0.1); }
+  .btn-sm { padding: 4px 10px; font-size: 0.7rem; }
+  .btn-icon {
+    background: transparent; border: 1px solid var(--border2); color: var(--text2);
+    width: 28px; height: 28px; padding: 0; display: flex; align-items: center; justify-content: center;
+    border-radius: 3px; cursor: pointer; transition: all 0.15s; font-size: 1rem;
+  }
+  .btn-icon:hover { border-color: var(--text3); color: var(--text); }
+
+  /* TOOLBAR */
+  .toolbar {
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--bg2);
+    flex-wrap: wrap;
+  }
+  .toolbar-group { display: flex; align-items: center; gap: 8px; }
+  .toolbar-label { font-size: 0.7rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; }
+  .seg-control { display: flex; border: 1px solid var(--border2); border-radius: 3px; overflow: hidden; }
+  .seg-btn {
+    padding: 5px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    color: var(--text3);
+    transition: all 0.15s;
+    letter-spacing: 0.04em;
+  }
+  .seg-btn.active { background: var(--gold); color: #0d0f0e; font-weight: 500; }
+  .seg-btn:not(.active):hover { background: var(--bg3); color: var(--text2); }
+  select, input[type="number"], input[type="text"] {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 3px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  select:focus, input:focus { border-color: var(--gold); }
+  .toolbar-spacer { flex: 1; }
+
+  /* CONTENT */
+  .content { flex: 1; overflow-y: auto; padding: 0; display: flex; flex-direction: column; }
+
+  /* SUMMARY CARDS */
+  .summary-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .summary-card {
+    padding: 16px 20px;
+    border-right: 1px solid var(--border);
+  }
+  .summary-card:last-child { border-right: none; }
+  .summary-label { font-size: 0.65rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 6px; }
+  .summary-value { font-family: 'Cormorant Garamond', serif; font-size: 1.6rem; font-weight: 300; }
+  .summary-value.pos { color: var(--green); }
+  .summary-value.neg { color: var(--red); }
+  .summary-value.neutral { color: var(--text); }
+  .summary-sub { font-size: 0.65rem; color: var(--text3); margin-top: 4px; }
+
+  /* CHART */
+  .chart-area {
+    padding: 24px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .chart-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    font-weight: 300;
+    color: var(--text2);
+    margin-bottom: 16px;
+    letter-spacing: 0.05em;
+  }
+  .chart-wrap { position: relative; height: 220px; }
+
+  /* TABLE */
+  .table-area { padding: 0 0 32px; }
+  .table-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-title { font-family: 'Cormorant Garamond', serif; font-size: 1rem; font-weight: 300; color: var(--text2); }
+  .cf-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+  .cf-table th {
+    padding: 8px 12px;
+    text-align: right;
+    font-size: 0.65rem;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    font-weight: 400;
+    background: var(--bg2);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .cf-table th:first-child { text-align: left; padding-left: 24px; }
+  .cf-table td {
+    padding: 7px 12px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text2);
+  }
+  .cf-table td:first-child { text-align: left; padding-left: 24px; color: var(--text3); font-size: 0.68rem; }
+  .cf-table tr.total-row td { 
+    color: var(--text); 
+    border-top: 1px solid var(--border2);
+    border-bottom: 2px solid var(--border2);
+    font-weight: 500;
+  }
+  .cf-table tr.total-row td:first-child { color: var(--text2); }
+  .cf-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .cf-table .pos { color: var(--green); }
+  .cf-table .neg { color: var(--red); }
+  .cf-table .section-header td {
+    background: var(--bg3);
+    color: var(--text3);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 5px 12px;
+  }
+  .cf-table .section-header td:first-child { padding-left: 24px; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 500;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.hidden { display: none; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    width: 560px;
+    max-width: 95vw;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+  }
+  .modal-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem;
+    font-weight: 300;
+    letter-spacing: 0.04em;
+  }
+  .modal-body { padding: 20px 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  .form-field { display: flex; flex-direction: column; gap: 5px; }
+  .form-field.full { grid-column: 1 / -1; }
+  .form-label { font-size: 0.68rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; }
+  .form-field input, .form-field select { width: 100%; }
+  .type-tabs { display: flex; gap: 0; border: 1px solid var(--border2); border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
+  .type-tab {
+    flex: 1; padding: 8px 4px; text-align: center;
+    font-family: 'DM Mono', monospace; font-size: 0.7rem;
+    cursor: pointer; background: transparent; border: none;
+    color: var(--text3); transition: all 0.15s; letter-spacing: 0.03em;
+  }
+  .type-tab.active { background: var(--gold); color: #0d0f0e; font-weight: 500; }
+  .type-tab:not(.active):hover { background: var(--bg3); color: var(--text2); }
+  .sub-section {
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 12px;
+    margin-top: 8px;
+    background: var(--bg3);
+  }
+  .sub-section-title { font-size: 0.65rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; }
+
+  /* UPLOAD */
+  .upload-zone {
+    border: 1px dashed var(--border2);
+    border-radius: 3px;
+    padding: 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--text3);
+  }
+  .upload-zone:hover { border-color: var(--gold); color: var(--text2); background: rgba(201,168,76,0.03); }
+  .upload-zone input { display: none; }
+  .upload-icon { font-size: 1.5rem; margin-bottom: 8px; }
+  .upload-text { font-size: 0.75rem; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* TAB VIEW */
+  .tab-bar { display: flex; border-bottom: 1px solid var(--border); background: var(--bg2); }
+  .tab {
+    padding: 10px 20px; font-size: 0.72rem; cursor: pointer;
+    border-bottom: 2px solid transparent; transition: all 0.15s;
+    color: var(--text3); letter-spacing: 0.04em;
+  }
+  .tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+  .tab:hover:not(.active) { color: var(--text2); }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 2px;
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 500;
+  }
+  .tag-pe { background: rgba(155,127,212,0.2); color: var(--purple); }
+  .tag-eq { background: rgba(91,155,213,0.2); color: var(--blue); }
+  .tag-re { background: rgba(76,175,125,0.2); color: var(--green); }
+  .tag-tax { background: rgba(224,92,92,0.2); color: var(--red); }
+  .tag-liab { background: rgba(224,92,92,0.15); color: #e0905c; }
+  .tag-other { background: rgba(201,168,76,0.2); color: var(--gold); }
+
+  .empty-state { padding: 40px; text-align: center; color: var(--text3); font-size: 0.8rem; }
+  .empty-state .big { font-family: 'Cormorant Garamond', serif; font-size: 2rem; color: var(--border2); margin-bottom: 8px; }
+
+  .detail-panel {
+    position: fixed; right: 0; top: 56px; bottom: 0;
+    width: 380px;
+    background: var(--bg2);
+    border-left: 1px solid var(--border2);
+    z-index: 50;
+    display: flex; flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.2s ease;
+    overflow: hidden;
+  }
+  .detail-panel.open { transform: translateX(0); }
+  .detail-panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .detail-panel-title { font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; }
+  .detail-panel-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+  .detail-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .detail-key { font-size: 0.7rem; color: var(--text3); }
+  .detail-val { font-size: 0.78rem; color: var(--text); }
+  .ta-model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .ta-cell { background: var(--bg3); padding: 8px; border-radius: 3px; }
+  .ta-cell-label { font-size: 0.62rem; color: var(--text3); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .ta-cell-val { font-size: 0.85rem; color: var(--text); }
+
+  .note { font-size: 0.68rem; color: var(--text3); margin-top: 8px; font-style: italic; }
+  .divider { height: 1px; background: var(--border); margin: 12px 0; }
+
+  .tag-hf { background: rgba(76,185,195,0.2); color: #4bb9c3; }
+
+  /* TABLE VIEW MODES */
+  .table-toolbar {
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .cf-table .row-group-header td {
+    background: var(--bg2);
+    color: var(--text2);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--border2);
+    font-weight: 500;
+  }
+  .cf-table .row-group-header td:first-child { padding-left: 24px; }
+  .cf-table .row-subtype td {
+    color: var(--text3);
+    font-size: 0.68rem;
+  }
+  .cf-table .row-subtype td:first-child { padding-left: 36px; color: var(--text3); }
+  .cf-table .row-position td:first-child { padding-left: 48px; }
+  .cf-table .row-subtotal td {
+    border-top: 1px solid var(--border);
+    color: var(--text2);
+    font-weight: 500;
+  }
+  .cf-table .row-subtotal td:first-child { padding-left: 36px; color: var(--text2); }
+  .collapse-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--text3); font-size: 0.7rem; padding: 0 4px;
+    transition: color 0.15s;
+  }
+  .collapse-btn:hover { color: var(--text2); }
+
+  /* LIQUIDITY DASHBOARD */
+  .liq-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 20px;
+  }
+  .liq-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .liq-card-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.95rem;
+    font-weight: 300;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .liq-card-body { padding: 14px 16px; }
+  .liq-raise-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+  }
+  .liq-raise-label { font-size: 0.7rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; white-space: nowrap; }
+  .liq-waterfall-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .liq-waterfall-row:last-child { border-bottom: none; }
+  .liq-rank { font-size: 0.65rem; color: var(--text3); width: 16px; text-align: center; flex-shrink: 0; }
+  .liq-name { font-size: 0.78rem; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .liq-days { font-size: 0.72rem; color: var(--text2); white-space: nowrap; }
+  .liq-amount { font-size: 0.72rem; color: var(--green); white-space: nowrap; }
+  .liq-bar-wrap { width: 80px; flex-shrink: 0; }
+  .liq-bar-bg { height: 3px; background: var(--bg4); border-radius: 2px; }
+  .liq-bar-fill { height: 100%; border-radius: 2px; }
+  .liq-cumulative {
+    font-size: 0.65rem; color: var(--text3); margin-top: 2px; text-align: right;
+  }
+  .liq-bucket {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .liq-bucket:last-child { border-bottom: none; }
+  .liq-bucket-label { font-size: 0.72rem; color: var(--text2); }
+  .liq-bucket-val { font-size: 0.78rem; color: var(--text); }
+  .liq-bucket-bar { height: 4px; background: var(--bg4); border-radius: 2px; margin-top: 5px; overflow: hidden; }
+  .liq-bucket-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
+  .days-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 2px;
+    font-size: 0.65rem;
+    font-weight: 500;
+  }
+  .days-0   { background: rgba(76,175,125,0.2); color: var(--green); }
+  .days-30  { background: rgba(91,155,213,0.2); color: var(--blue); }
+  .days-90  { background: rgba(201,168,76,0.2); color: var(--gold); }
+  .days-180 { background: rgba(224,92,92,0.15); color: #e0905c; }
+  .days-360 { background: rgba(224,92,92,0.2); color: var(--red); }
+  .days-lock { background: rgba(107,116,108,0.2); color: var(--text3); }
+
+  /* SCENARIO / STRESS TEST */
+  .scenario-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 16px;
+    background: rgba(201,168,76,0.06);
+    border: 1px solid rgba(201,168,76,0.18);
+    border-radius: 3px;
+    margin: 12px 24px 0;
+    font-size: 0.72rem;
+  }
+  .scenario-bar-label { color: var(--gold); font-weight: 500; }
+  .scenario-bar-desc { color: var(--text2); flex: 1; }
+  .scenario-impact { font-size: 0.72rem; }
+  .scenario-impact.neg { color: var(--red); }
+  .scenario-impact.pos { color: var(--green); }
+
+  .stress-slider-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .stress-slider-row:last-child { border-bottom: none; }
+  .stress-slider-label { font-size: 0.72rem; color: var(--text2); width: 180px; flex-shrink: 0; }
+  .stress-slider-val { font-size: 0.72rem; color: var(--gold); width: 52px; text-align: right; flex-shrink: 0; }
+  input[type=range] {
+    flex: 1; accent-color: var(--gold);
+    height: 3px; cursor: pointer;
+  }
+  .stress-result-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.75rem; }
+  .stress-result-row:last-child { border-bottom: none; }
+  .stress-result-key { color: var(--text3); }
+  .stress-result-base { color: var(--text2); }
+  .stress-result-stressed { font-weight: 500; }
+  .stress-result-delta { font-size: 0.68rem; }
+
+
+
+  /* PDF IMPORT MODAL */
+  .pdf-modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    width: 92vw;
+    max-width: 1100px;
+    height: 82vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.7);
+  }
+  .pdf-modal-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .pdf-modal-body {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+  .pdf-left {
+    width: 42%;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .pdf-right {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .pdf-panel-header {
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pdf-panel-body { flex: 1; overflow-y: auto; padding: 16px 18px; }
+  .pdf-modal-footer {
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    background: var(--bg2);
+  }
+
+  /* Drop zone */
+  .drop-zone {
+    border: 1.5px dashed var(--border2);
+    border-radius: 4px;
+    padding: 40px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--gold);
+    background: rgba(201,168,76,0.04);
+    color: var(--text2);
+  }
+  .drop-icon { font-size: 2rem; opacity: 0.5; }
+  .drop-title { font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; font-weight: 300; color: var(--text2); }
+  .drop-sub { font-size: 0.72rem; }
+
+  /* Extracted field list */
+  .extracted-field {
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .extracted-field:last-child { border-bottom: none; }
+  .ef-label { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text3); }
+  .ef-value { font-size: 0.82rem; color: var(--text); }
+  .ef-source { font-size: 0.62rem; color: var(--text3); font-style: italic; margin-top: 1px; }
+  .ef-confidence {
+    display: inline-block;
+    font-size: 0.6rem;
+    padding: 1px 5px;
+    border-radius: 2px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .conf-high { background: rgba(76,175,125,0.2); color: var(--green); }
+  .conf-med  { background: rgba(201,168,76,0.2); color: var(--gold); }
+  .conf-low  { background: rgba(224,92,92,0.2); color: var(--red); }
+
+  /* AI thinking state */
+  .thinking-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 16px; color: var(--text3); }
+  .thinking-spinner {
+    width: 28px; height: 28px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .thinking-label { font-size: 0.78rem; }
+  .thinking-sub { font-size: 0.68rem; font-style: italic; }
+
+  /* Raw text preview */
+  .raw-text-preview {
+    font-size: 0.68rem;
+    color: var(--text3);
+    white-space: pre-wrap;
+    line-height: 1.6;
+    font-family: 'DM Mono', monospace;
+    background: var(--bg3);
+    padding: 12px;
+    border-radius: 3px;
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    margin-top: 12px;
+  }
+  .ai-note {
+    background: rgba(201,168,76,0.06);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 3px;
+    padding: 10px 12px;
+    font-size: 0.72rem;
+    color: var(--text2);
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+  .file-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-size: 0.72rem;
+    color: var(--text2);
+    margin-bottom: 14px;
+  }
+  .file-badge-icon { font-size: 1.1rem; }
+
+  /* API KEY GATE */
+  .key-gate-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 600;
+    backdrop-filter: blur(6px);
+  }
+  .key-gate-overlay.hidden { display: none; }
+  .key-gate-box {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    width: 480px;
+    max-width: 94vw;
+    padding: 32px 36px;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.7);
+  }
+  .key-gate-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem; font-weight: 300;
+    color: var(--gold); letter-spacing: 0.08em;
+    margin-bottom: 24px;
+  }
+  .key-gate-logo span { color: var(--text3); font-style: italic; }
+  .key-gate-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem; font-weight: 300;
+    color: var(--text); margin-bottom: 6px;
+  }
+  .key-gate-sub {
+    font-size: 0.72rem; color: var(--text3);
+    margin-bottom: 20px; line-height: 1.55;
+  }
+  .key-gate-sub a { color: var(--gold); text-decoration: none; }
+  .key-gate-sub a:hover { text-decoration: underline; }
+  .key-input-wrap { position: relative; margin-bottom: 14px; }
+  .key-input-wrap input {
+    width: 100%; padding: 10px 42px 10px 14px;
+    font-size: 0.8rem; font-family: 'DM Mono', monospace;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 3px; color: var(--text);
+    letter-spacing: 0.03em; transition: border-color 0.15s;
+  }
+  .key-input-wrap input:focus { border-color: var(--gold); outline: none; }
+  .key-input-wrap input.error { border-color: var(--red); }
+  .key-toggle-vis {
+    position: absolute; right: 10px; top: 50%;
+    transform: translateY(-50%);
+    background: none; border: none; cursor: pointer;
+    color: var(--text3); font-size: 0.72rem;
+    transition: color 0.15s; padding: 2px;
+  }
+  .key-toggle-vis:hover { color: var(--text2); }
+  .key-gate-error { font-size: 0.68rem; color: var(--red); margin-bottom: 10px; display: none; }
+  .key-gate-note { font-size: 0.65rem; color: var(--text3); margin-top: 14px; line-height: 1.6; }
+  .key-status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 20px; font-size: 0.65rem;
+    cursor: pointer; transition: all 0.15s; border: 1px solid transparent;
+    font-family: 'DM Mono', monospace;
+  }
+  .key-status-pill.unlocked { background: rgba(76,175,125,0.12); border-color: rgba(76,175,125,0.3); color: var(--green); }
+  .key-status-pill.locked   { background: rgba(107,116,108,0.15); border-color: var(--border2); color: var(--text3); }
+  .key-status-pill:hover { opacity: 0.78; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Meridian <span>/ Family Office</span></div>
+  <div class="header-right">
+    <button class="key-status-pill locked" id="keyStatusPill" onclick="openKeyGate()" title="Set Anthropic API key for PDF import">🔑 API Key</button>
+    <button class="btn btn-outline btn-sm" onclick="openScenario()">⚡ Scenarios</button>
+    <button class="btn btn-gold btn-sm" onclick="openPdfImport()">⬆ Import from PDF</button>
+    <button class="btn btn-outline btn-sm" onclick="openUpload()">↑ Import CSV</button>
+    <button class="btn btn-outline btn-sm" onclick="exportCSV()">↓ Export</button>
+  </div>
+</header>
+
+<!-- API KEY GATE -->
+<div class="key-gate-overlay hidden" id="keyGateOverlay">
+  <div class="key-gate-box">
+    <div class="key-gate-logo">Meridian <span>/ Family Office</span></div>
+    <div class="key-gate-title">Anthropic API Key</div>
+    <div class="key-gate-sub">
+      The PDF import feature uses Claude to read and extract fund data from documents.
+      Paste your Anthropic API key below to enable it — it's stored only in this browser
+      session and never transmitted anywhere except directly to the Anthropic API.<br><br>
+      Get a key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>
+    </div>
+    <div id="keyGateError" class="key-gate-error">Invalid key format — Anthropic keys start with <code>sk-ant-</code></div>
+    <div class="key-input-wrap">
+      <input type="password" id="keyInput" placeholder="sk-ant-api03-…" autocomplete="off"
+        onkeydown="if(event.key==='Enter')submitApiKey()">
+      <button class="key-toggle-vis" onclick="toggleKeyVis()" id="keyVisBtn">show</button>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-outline" onclick="closeKeyGate()" id="keyGateCancelBtn">Cancel</button>
+      <button class="btn btn-gold" onclick="submitApiKey()">Save Key</button>
+    </div>
+    <div class="key-gate-note">
+      🔒 Your key is held in <code>sessionStorage</code> — it disappears when you close this tab.<br>
+      It is sent only to <code>api.anthropic.com</code> during PDF analysis, nowhere else.<br>
+      To revoke access, close the tab or click the key pill in the header to clear it.
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">Portfolio</div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn-icon" title="Collapse all" onclick="">≡</button>
+      </div>
+    </div>
+    <div class="sidebar-list" id="assetList"></div>
+    <div class="sidebar-actions">
+      <button class="btn btn-gold" style="flex:1" onclick="openAddModal()">+ Add Position</button>
+      <button class="btn btn-outline" style="padding:7px 10px" title="Import from PDF" onclick="openPdfImport()">📄</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="tab-bar">
+      <div class="tab active" onclick="switchTab('overview',this)">Overview</div>
+      <div class="tab" onclick="switchTab('cashflows',this)">Cash Flows</div>
+      <div class="tab" onclick="switchTab('liquidity',this)">Liquidity</div>
+      <div class="tab" onclick="switchTab('assumptions',this)">Assumptions</div>
+    </div>
+
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <span class="toolbar-label">Period</span>
+        <div class="seg-control">
+          <button class="seg-btn active" onclick="setPeriod('annual',this)">Annual</button>
+          <button class="seg-btn" onclick="setPeriod('quarterly',this)">Quarterly</button>
+          <button class="seg-btn" onclick="setPeriod('monthly',this)">Monthly</button>
+        </div>
+      </div>
+      <div class="toolbar-group">
+        <span class="toolbar-label">Horizon</span>
+        <select id="horizonSel" onchange="render()">
+          <option value="5">5 years</option>
+          <option value="10" selected>10 years</option>
+          <option value="15">15 years</option>
+          <option value="20">20 years</option>
+          <option value="30">30 years</option>
+        </select>
+      </div>
+      <div class="toolbar-group">
+        <span class="toolbar-label">Base Year</span>
+        <select id="baseYearSel" onchange="render()">
+          <option value="2025">2025</option>
+          <option value="2026" selected>2026</option>
+          <option value="2027">2027</option>
+        </select>
+      </div>
+      <div class="toolbar-spacer"></div>
+      <div class="toolbar-group">
+        <span class="toolbar-label">Show</span>
+        <div class="seg-control">
+          <button class="seg-btn active" onclick="setChartMode('net',this)">Net CF</button>
+          <button class="seg-btn" onclick="setChartMode('stacked',this)">Stacked</button>
+          <button class="seg-btn" onclick="setChartMode('nav',this)">NAV</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="content" id="mainContent">
+      <!-- Filled by JS -->
+    </div>
+  </div>
+</div>
+
+<!-- Detail Panel -->
+<div class="detail-panel" id="detailPanel">
+  <div class="detail-panel-header">
+    <div class="detail-panel-title" id="detailTitle">Position Detail</div>
+    <button class="btn-icon" onclick="closeDetail()">✕</button>
+  </div>
+  <div class="detail-panel-body" id="detailBody"></div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay hidden" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add Position</div>
+      <button class="btn-icon" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<!-- CSV UPLOAD MODAL -->
+<div class="modal-overlay hidden" id="uploadOverlay">
+  <div class="modal" style="width:440px">
+    <div class="modal-header">
+      <div class="modal-title">Import CSV</div>
+      <button class="btn-icon" onclick="closeUpload()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:0.75rem;color:var(--text2);margin-bottom:16px;">Upload a CSV with columns: <span style="color:var(--gold)">name, type, commitment, vintage, returnRate, yield, startYear</span></p>
+      <label class="upload-zone" onclick="document.getElementById('csvInput').click()">
+        <div class="upload-icon">⬆</div>
+        <div class="upload-text">Click to select CSV file</div>
+        <input type="file" id="csvInput" accept=".csv" style="display:none" onchange="handleCSV(event)">
+      </label>
+      <div id="uploadStatus" style="margin-top:12px;font-size:0.75rem;color:var(--text2)"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PDF IMPORT MODAL -->
+<div class="modal-overlay hidden" id="pdfImportOverlay" style="align-items:center;justify-content:center">
+  <div class="pdf-modal">
+    <div class="pdf-modal-header">
+      <div class="modal-title">Import Position from Document</div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span id="pdfStepIndicator" style="font-size:0.68rem;color:var(--text3)">Step 1 of 2 — Upload</span>
+        <button class="btn-icon" onclick="closePdfImport()">✕</button>
+      </div>
+    </div>
+    <div class="pdf-modal-body" id="pdfModalBody">
+      <!-- Filled by JS -->
+    </div>
+    <div class="pdf-modal-footer">
+      <div id="pdfFooterLeft" style="font-size:0.72rem;color:var(--text3)"></div>
+      <div style="display:flex;gap:8px" id="pdfFooterRight">
+        <button class="btn btn-outline" onclick="closePdfImport()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCENARIO MODAL -->
+<div class="modal-overlay hidden" id="scenarioOverlay">
+  <div class="modal" style="width:620px;max-height:88vh">
+    <div class="modal-header">
+      <div class="modal-title">Scenario &amp; Stress Test</div>
+      <button class="btn-icon" onclick="closeScenario()">✕</button>
+    </div>
+    <div class="modal-body" style="overflow-y:auto;max-height:calc(88vh - 120px)" id="scenarioBody"></div>
+    <div class="modal-footer">
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-outline btn-sm" onclick="resetScenario()">Reset to Base</button>
+        <span id="scenarioStatus" style="font-size:0.7rem;color:var(--text3)"></span>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline" onclick="closeScenario()">Close</button>
+        <button class="btn btn-gold" onclick="applyScenario()">Apply to Portfolio</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA MODEL
+// ============================================================
+let assets = [];
+let period = 'annual';
+let chartMode = 'net';
+let editingId = null;
+let chart = null;
+let activeTab = 'overview';
+
+const TYPES = {
+  pe:   { label: 'Private Equity', color: '#9b7fd4', tag: 'tag-pe' },
+  hf:   { label: 'Hedge Fund', color: '#4bb9c3', tag: 'tag-hf' },
+  equity: { label: 'Public Equity', color: '#5b9bd5', tag: 'tag-eq' },
+  re:   { label: 'Real Estate', color: '#4caf7d', tag: 'tag-re' },
+  credit: { label: 'Credit / Fixed Inc.', color: '#c9a84c', tag: 'tag-other' },
+  tax:  { label: 'Tax / Estate Flow', color: '#e05c5c', tag: 'tag-tax' },
+  liability: { label: 'Liability', color: '#e0905c', tag: 'tag-liab' },
+  other: { label: 'Other', color: '#9aa39b', tag: 'tag-other' },
+};
+
+// Table view mode: 'position' | 'flowtype' | 'grouped'
+let tableViewMode = 'position';
+// Collapsed group keys set
+let collapsedGroups = new Set();
+// Liquidity raise target
+let liqRaiseTarget = 5000000;
+
+// Seed with demo data
+assets = [
+  {
+    id: uid(), name: 'Flagship PE Fund III', type: 'pe',
+    commitment: 25000000, vintage: 2023, lifeYears: 12,
+    bow: 0.25, growthRate: 0.18, yieldRate: 0, startYear: 2023,
+    notes: 'Core buyout strategy'
+  },
+  {
+    id: uid(), name: 'Growth Equity Fund II', type: 'pe',
+    commitment: 15000000, vintage: 2021, lifeYears: 10,
+    bow: 0.20, growthRate: 0.22, yieldRate: 0, startYear: 2021,
+    notes: 'Technology-focused growth'
+  },
+  {
+    id: uid(), name: 'Global Equity Portfolio', type: 'equity',
+    commitment: 40000000, vintage: 2024, lifeYears: 30,
+    returnRate: 0.085, yieldRate: 0.018, startYear: 2024,
+    notes: 'Diversified public equities'
+  },
+  {
+    id: uid(), name: 'Core Real Estate LP', type: 're',
+    commitment: 20000000, vintage: 2022, lifeYears: 15,
+    returnRate: 0.09, yieldRate: 0.045, startYear: 2022,
+    notes: 'Stabilized commercial'
+  },
+  {
+    id: uid(), name: 'Macro Opportunities Fund', type: 'hf',
+    commitment: 12000000, startYear: 2024, lifeYears: 30,
+    returnRate: 0.10, yieldRate: 0,
+    // Redemption terms
+    lockupMonths: 12, noticeDays: 90, redemptionFreq: 'quarterly',
+    gatePct: 0.25, sidePocketPct: 0.05,
+    notes: 'Global macro strategy'
+  },
+  {
+    id: uid(), name: 'Long/Short Equity Fund', type: 'hf',
+    commitment: 18000000, startYear: 2023, lifeYears: 30,
+    returnRate: 0.12, yieldRate: 0,
+    lockupMonths: 6, noticeDays: 45, redemptionFreq: 'monthly',
+    gatePct: 0.33, sidePocketPct: 0,
+    notes: 'Tech-focused L/S equity'
+  },
+  {
+    id: uid(), name: 'Annual Tax Liability', type: 'tax',
+    commitment: 0, startYear: 2026, annualFlow: -1800000,
+    growthRate: 0.02, yieldRate: 0, lifeYears: 30,
+    notes: 'Estimated federal + state'
+  },
+  {
+    id: uid(), name: 'Mortgage - Primary', type: 'liability',
+    commitment: 8500000, startYear: 2026, annualFlow: -420000,
+    lifeYears: 25, returnRate: 0, yieldRate: 0,
+    notes: 'Principal residence'
+  },
+];
+
+function uid() { return Math.random().toString(36).slice(2,10); }
+
+// ============================================================
+// TAKAHASHI-ALEXANDER MODEL
+// ============================================================
+function taModel(asset, periods) {
+  // Bow-shaped contribution and distribution using TA mechanics
+  const { commitment, vintage, lifeYears, bow = 0.25, growthRate = 0.15, startYear } = asset;
+  const baseYear = parseInt(document.getElementById('baseYearSel').value);
+  const result = periods.map(p => ({ contrib: 0, distrib: 0, nav: 0 }));
+
+  const investPeriod = Math.floor(lifeYears * 0.45);
+  const harvestStart = investPeriod;
+
+  let nav = 0;
+  let totalContrib = 0;
+
+  for (let i = 0; i < periods.length; i++) {
+    const yr = periods[i].year;
+    const age = yr - vintage;
+    if (age < 0 || age >= lifeYears) continue;
+
+    // Contribution: bow-shaped over investment period
+    let contrib = 0;
+    if (age < investPeriod) {
+      const t = age / investPeriod;
+      // Bow shape: ramp up then down
+      const bowShape = t <= bow ? t / bow : (1 - t) / (1 - bow);
+      const totalPacing = investPeriod * bow * commitment;
+      contrib = bowShape * (commitment / investPeriod) * 1.2;
+      contrib = Math.min(contrib, commitment - totalContrib);
+      if (contrib < 0) contrib = 0;
+    }
+
+    totalContrib += contrib;
+    nav = (nav + contrib) * (1 + growthRate);
+
+    // Distributions during harvest
+    let distrib = 0;
+    if (age >= harvestStart) {
+      const harvestAge = age - harvestStart;
+      const harvestLen = lifeYears - harvestStart;
+      // Accelerating distributions
+      const pct = (harvestAge + 1) / harvestLen;
+      distrib = nav * pct * 0.35;
+      if (age >= lifeYears - 2) distrib = nav * 0.6;
+      distrib = Math.min(distrib, nav);
+    }
+
+    nav -= distrib;
+    if (nav < 0) nav = 0;
+
+    result[i] = { contrib: -contrib, distrib, nav };
+  }
+  return result;
+}
+
+// ============================================================
+// PROJECTION ENGINE
+// ============================================================
+function buildPeriods() {
+  const baseYear = parseInt(document.getElementById('baseYearSel').value);
+  const horizon = parseInt(document.getElementById('horizonSel').value);
+  const periods = [];
+
+  if (period === 'annual') {
+    for (let y = baseYear; y < baseYear + horizon; y++) {
+      periods.push({ label: String(y), year: y, sub: 1 });
+    }
+  } else if (period === 'quarterly') {
+    for (let y = baseYear; y < baseYear + horizon; y++) {
+      for (let q = 1; q <= 4; q++) {
+        periods.push({ label: `${y} Q${q}`, year: y, sub: 4 });
+      }
+    }
+  } else {
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    for (let y = baseYear; y < baseYear + horizon; y++) {
+      for (let m = 0; m < 12; m++) {
+        periods.push({ label: `${months[m]} ${y}`, year: y, sub: 12 });
+      }
+    }
+  }
+  return periods;
+}
+
+function projectAsset(asset, periods) {
+  if (asset.type === 'pe') {
+    // Manual override mode: use per-year contrib/distrib tables
+    if (asset.peInputMode === 'manual' && asset.manualFlows) {
+      return periods.map(p => {
+        const yr = p.year;
+        const row = asset.manualFlows[yr];
+        if (!row) return { contrib: 0, distrib: 0, nav: 0 };
+        const contrib = -(row.contrib || 0) / p.sub;
+        const distrib = (row.distrib || 0) / p.sub;
+        // Approximate NAV: prior NAV + contrib - distrib
+        return { contrib, distrib, nav: (row.nav || 0) };
+      });
+    }
+    return taModel(asset, periods);
+  }
+
+  return periods.map(p => {
+    const age = p.year - asset.startYear;
+    if (age < 0 || age >= (asset.lifeYears || 100)) return { contrib: 0, distrib: 0, nav: 0, flow: 0 };
+
+    const sub = p.sub;
+    let flow = 0;
+
+    if (asset.type === 'tax' || asset.type === 'liability') {
+      const base = asset.annualFlow || 0;
+      const growth = Math.pow(1 + (asset.growthRate || 0), age);
+      flow = (base * growth) / sub;
+    } else {
+      // Growth asset: equity, re, credit, hf, other
+      const nav = asset.commitment * Math.pow(1 + (asset.returnRate || 0), age + 0.5);
+      const yieldFlow = nav * (asset.yieldRate || 0) / sub;
+      flow = yieldFlow;
+      return { contrib: 0, distrib: yieldFlow, nav: nav / sub * sub, flow: yieldFlow };
+    }
+
+    return { contrib: flow < 0 ? flow : 0, distrib: flow > 0 ? flow : 0, nav: 0, flow };
+  });
+}
+
+function computeAll() {
+  const periods = buildPeriods();
+  const rows = assets.map(a => ({
+    asset: a,
+    periods: projectAsset(a, periods)
+  }));
+  return { periods, rows };
+}
+
+// ============================================================
+// SUMMARY STATS
+// ============================================================
+function computeSummary(periods, rows) {
+  let totalNav = 0, totalIn = 0, totalOut = 0;
+  let peAlloc = 0, nonPeAlloc = 0;
+
+  assets.forEach(a => {
+    if (['pe','hf','equity','re','credit','other'].includes(a.type)) {
+      if (a.type === 'pe') peAlloc += a.commitment;
+      else nonPeAlloc += a.commitment;
+      totalNav += a.commitment;
+    }
+  });
+
+  rows.forEach(row => {
+    row.periods.forEach(p => {
+      totalIn += p.distrib || 0;
+      totalOut += Math.abs(p.contrib || 0);
+    });
+  });
+
+  const netCf = totalIn - totalOut;
+
+  // Liquidity within 90 days
+  const liq90 = assets.reduce((s, a) => {
+    const lp = computeLiquidityProfile(a);
+    return s + (lp.daysToFirst <= 90 ? (lp.liquidValue || 0) : 0);
+  }, 0);
+
+  return { totalNav, totalIn, totalOut, netCf, peAlloc, nonPeAlloc, liq90 };
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function render() {
+  const { periods, rows } = computeAll();
+  const summary = computeSummary(periods, rows);
+  renderSidebar();
+
+  if (activeTab === 'overview') renderOverview(periods, rows, summary);
+  else if (activeTab === 'cashflows') renderCashflows(periods, rows, summary);
+  else if (activeTab === 'liquidity') renderLiquidity();
+  else renderAssumptions();
+}
+
+function fmt(n, abs=false) {
+  if (n === undefined || n === null || isNaN(n)) return '—';
+  const v = abs ? Math.abs(n) : n;
+  if (Math.abs(v) >= 1e9) return (v/1e9).toFixed(2) + 'B';
+  if (Math.abs(v) >= 1e6) return (v >= 0 ? '' : '-') + '$' + (Math.abs(v)/1e6).toFixed(2) + 'M';
+  if (Math.abs(v) >= 1000) return (v >= 0 ? '' : '-') + '$' + (Math.abs(v)/1000).toFixed(0) + 'K';
+  return '$' + v.toFixed(0);
+}
+
+function fmtPct(n) { return (n*100).toFixed(1) + '%'; }
+
+function renderSidebar() {
+  const list = document.getElementById('assetList');
+  if (!assets.length) {
+    list.innerHTML = '<div class="empty-state"><div class="big">∅</div>No positions yet</div>';
+    return;
+  }
+  list.innerHTML = assets.map(a => `
+    <div class="asset-item" onclick="showDetail('${a.id}')" id="ai-${a.id}">
+      <div class="asset-dot" style="background:${TYPES[a.type]?.color}"></div>
+      <div class="asset-info">
+        <div class="asset-name">${a.name}</div>
+        <div class="asset-type"><span class="tag ${TYPES[a.type]?.tag}">${TYPES[a.type]?.label}</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <div class="asset-amount">${fmt(a.commitment || a.annualFlow)}</div>
+        <div style="display:flex;gap:4px">
+          <button class="btn-icon" style="width:22px;height:22px;font-size:0.7rem" onclick="event.stopPropagation();openEdit('${a.id}')">✎</button>
+          <button class="btn-icon" style="width:22px;height:22px;font-size:0.7rem;color:var(--red)" onclick="event.stopPropagation();deleteAsset('${a.id}')">✕</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderOverview(periods, rows, summary) {
+  const content = document.getElementById('mainContent');
+
+  // Build chart data
+  const labels = periods.map(p => p.label);
+  const netCf = periods.map((_, i) => {
+    let net = 0;
+    rows.forEach(r => {
+      net += (r.periods[i]?.distrib || 0) + (r.periods[i]?.contrib || 0);
+    });
+    return net;
+  });
+  const navData = periods.map((_, i) => {
+    let nav = 0;
+    rows.forEach(r => { nav += r.periods[i]?.nav || 0; });
+    return nav;
+  });
+
+  // Stacked
+  const stackedIn = periods.map((_, i) => {
+    let s = 0;
+    rows.forEach(r => { s += r.periods[i]?.distrib || 0; });
+    return s;
+  });
+  const stackedOut = periods.map((_, i) => {
+    let s = 0;
+    rows.forEach(r => { s += r.periods[i]?.contrib || 0; });
+    return s;
+  });
+
+  content.innerHTML = `
+    ${getScenarioBanner()}
+    <div class="summary-row" style="grid-template-columns:repeat(6,1fr)">
+      <div class="summary-card">
+        <div class="summary-label">Total AUM</div>
+        <div class="summary-value neutral">${fmt(summary.totalNav)}</div>
+        <div class="summary-sub">${assets.filter(a=>['pe','hf','equity','re','credit'].includes(a.type)).length} positions</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">PE Commitments</div>
+        <div class="summary-value neutral">${fmt(summary.peAlloc)}</div>
+        <div class="summary-sub">${fmtPct(summary.totalNav ? summary.peAlloc/summary.totalNav : 0)} of AUM</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">Hedge Fund AUM</div>
+        <div class="summary-value neutral">${fmt(assets.filter(a=>a.type==='hf').reduce((s,a)=>s+(a.commitment||0),0))}</div>
+        <div class="summary-sub">${assets.filter(a=>a.type==='hf').length} fund${assets.filter(a=>a.type==='hf').length!==1?'s':''}</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">Liquid &lt; 90 days</div>
+        <div class="summary-value pos">${fmt(summary.liq90)}</div>
+        <div class="summary-sub">${fmtPct(summary.totalNav ? summary.liq90/summary.totalNav : 0)} of AUM</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">Total Distributions</div>
+        <div class="summary-value pos">${fmt(summary.totalIn)}</div>
+        <div class="summary-sub">Over projection horizon</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">Net Cash Flow</div>
+        <div class="summary-value ${summary.netCf >= 0 ? 'pos' : 'neg'}">${fmt(summary.netCf)}</div>
+        <div class="summary-sub">Cumulative net</div>
+      </div>
+    </div>
+    <div class="chart-area">
+      <div class="chart-title">Cash Flow Projection — ${period.charAt(0).toUpperCase()+period.slice(1)}</div>
+      <div class="chart-wrap">
+        <canvas id="mainChart"></canvas>
+      </div>
+    </div>
+    <div class="table-area">
+      <div class="table-header-row">
+        <div class="table-title">Period Summary</div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="cf-table">
+          <thead>
+            <tr>
+              <th>Period</th>
+              ${periods.slice(0,Math.min(periods.length, period==='annual'?10:period==='quarterly'?8:6)).map(p=>`<th>${p.label}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="section-header"><td colspan="99">Inflows</td></tr>
+            <tr>
+              <td>Distributions</td>
+              ${stackedIn.slice(0,period==='annual'?10:period==='quarterly'?8:6).map(v=>`<td class="pos">${fmt(v)}</td>`).join('')}
+            </tr>
+            <tr class="section-header"><td colspan="99">Outflows</td></tr>
+            <tr>
+              <td>Capital Calls</td>
+              ${stackedOut.slice(0,period==='annual'?10:period==='quarterly'?8:6).map(v=>`<td class="${v<0?'neg':''}">${fmt(v)}</td>`).join('')}
+            </tr>
+            <tr class="total-row">
+              <td>Net Cash Flow</td>
+              ${netCf.slice(0,period==='annual'?10:period==='quarterly'?8:6).map(v=>`<td class="${v>=0?'pos':'neg'}">${fmt(v)}</td>`).join('')}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  renderChart(labels, netCf, stackedIn, stackedOut, navData);
+}
+
+function renderCashflows(periods, rows, summary) {
+  const content = document.getElementById('mainContent');
+  const maxCols = period === 'annual' ? periods.length : period === 'quarterly' ? Math.min(periods.length, 20) : Math.min(periods.length, 12);
+  const showPeriods = periods.slice(0, maxCols);
+
+  content.innerHTML = `
+    <div class="table-toolbar">
+      <span class="toolbar-label">View</span>
+      <div class="seg-control">
+        <button class="seg-btn ${tableViewMode==='position'?'active':''}" onclick="setTableView('position',this)">By Position</button>
+        <button class="seg-btn ${tableViewMode==='flowtype'?'active':''}" onclick="setTableView('flowtype',this)">By Flow Type</button>
+        <button class="seg-btn ${tableViewMode==='grouped'?'active':''}" onclick="setTableView('grouped',this)">Grouped</button>
+      </div>
+      <div style="flex:1"></div>
+      <span style="font-size:0.68rem;color:var(--text3)">${showPeriods.length} periods shown</span>
+    </div>
+    <div style="overflow-x:auto;flex:1">
+      <table class="cf-table" id="cfTable">
+        <thead>
+          <tr>
+            <th style="min-width:200px">${tableViewMode==='position'?'Position':tableViewMode==='flowtype'?'Flow / Position':'Class → Flow → Position'}</th>
+            ${showPeriods.map(p=>`<th style="min-width:88px">${p.label}</th>`).join('')}
+            <th style="min-width:80px">Total</th>
+          </tr>
+        </thead>
+        <tbody id="cfTableBody"></tbody>
+      </table>
+    </div>
+  `;
+  renderCfTableBody(showPeriods, rows, summary);
+}
+
+function setTableView(mode, el) {
+  tableViewMode = mode;
+  collapsedGroups = new Set();
+  const { periods, rows } = computeAll();
+  const summary = computeSummary(periods, rows);
+  renderCashflows(periods, rows, summary);
+}
+
+function toggleGroup(key) {
+  if (collapsedGroups.has(key)) collapsedGroups.delete(key);
+  else collapsedGroups.add(key);
+  const tbody = document.getElementById('cfTableBody');
+  if (!tbody) return;
+  // re-render just the body — get periods/rows from existing computation
+  const { periods, rows } = computeAll();
+  const maxCols = period === 'annual' ? periods.length : period === 'quarterly' ? Math.min(periods.length, 20) : Math.min(periods.length, 12);
+  renderCfTableBody(periods.slice(0, maxCols), rows, computeSummary(periods, rows));
+}
+
+function renderCfTableBody(showPeriods, rows, summary) {
+  const tbody = document.getElementById('cfTableBody');
+  if (!tbody) return;
+
+  const getNet = (r, i) => (r.periods[i]?.distrib||0) + (r.periods[i]?.contrib||0);
+  const getContrib = (r, i) => r.periods[i]?.contrib||0;
+  const getDistrib = (r, i) => r.periods[i]?.distrib||0;
+  const getNav = (r, i) => r.periods[i]?.nav||0;
+  const totalOf = (fn) => showPeriods.reduce((s,_,i) => s + fn(i), 0);
+
+  let html = '';
+
+  if (tableViewMode === 'position') {
+    // One row per asset, showing net CF
+    rows.forEach(row => {
+      const vals = showPeriods.map((_,i) => getNet(row,i));
+      const tot = vals.reduce((a,b)=>a+b,0);
+      html += `<tr onclick="showDetail('${row.asset.id}')" style="cursor:pointer">
+        <td><div style="display:flex;align-items:center;gap:6px">
+          <div class="asset-dot" style="background:${TYPES[row.asset.type]?.color};flex-shrink:0"></div>
+          <span>${row.asset.name}</span>
+          <span class="tag ${TYPES[row.asset.type]?.tag}" style="font-size:0.6rem">${TYPES[row.asset.type]?.label}</span>
+        </div></td>
+        ${vals.map(v=>`<td class="${v>0?'pos':v<0?'neg':''}">${v!==0?fmt(v):'—'}</td>`).join('')}
+        <td class="${tot>=0?'pos':'neg'}" style="font-weight:500">${fmt(tot)}</td>
+      </tr>`;
+    });
+    // Grand total
+    const totals = showPeriods.map((_,i) => rows.reduce((s,r)=>s+getNet(r,i),0));
+    const grandTotal = totals.reduce((a,b)=>a+b,0);
+    html += `<tr class="total-row"><td>Net Total</td>
+      ${totals.map(v=>`<td class="${v>=0?'pos':'neg'}">${fmt(v)}</td>`).join('')}
+      <td class="${grandTotal>=0?'pos':'neg'}">${fmt(grandTotal)}</td></tr>`;
+
+  } else if (tableViewMode === 'flowtype') {
+    // For each asset: contribution row, distribution row, net row
+    const flowTypes = [
+      { key:'distrib', label:'Distributions', fn: getDistrib, cls:'pos' },
+      { key:'contrib', label:'Contributions', fn: getContrib, cls:'neg' },
+      { key:'net',     label:'Net CF',        fn: getNet,     cls:'' },
+    ];
+    rows.forEach(row => {
+      // Asset header row
+      html += `<tr class="row-group-header"><td colspan="${showPeriods.length+2}">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="asset-dot" style="background:${TYPES[row.asset.type]?.color};flex-shrink:0"></div>
+          ${row.asset.name}
+          <span class="tag ${TYPES[row.asset.type]?.tag}" style="font-size:0.6rem">${TYPES[row.asset.type]?.label}</span>
+        </div>
+      </td></tr>`;
+      flowTypes.forEach(ft => {
+        const vals = showPeriods.map((_,i) => ft.fn(row,i));
+        const tot = vals.reduce((a,b)=>a+b,0);
+        if (vals.every(v=>v===0)) return;
+        html += `<tr class="row-subtype">
+          <td style="padding-left:32px;color:var(--text3)">${ft.label}</td>
+          ${vals.map(v=>`<td class="${v>0?'pos':v<0?'neg':''}">${v!==0?fmt(v):'—'}</td>`).join('')}
+          <td class="${tot>0?'pos':tot<0?'neg':''}">${tot!==0?fmt(tot):'—'}</td>
+        </tr>`;
+      });
+    });
+    // Grand totals per flow type
+    html += `<tr class="total-row"><td>Total Distributions</td>
+      ${showPeriods.map((_,i)=>{const v=rows.reduce((s,r)=>s+getDistrib(r,i),0);return`<td class="pos">${fmt(v)}</td>`;}).join('')}
+      <td class="pos">${fmt(rows.reduce((s,r)=>s+totalOf(i=>getDistrib(r,i)),0))}</td></tr>`;
+    html += `<tr class="total-row"><td>Total Contributions</td>
+      ${showPeriods.map((_,i)=>{const v=rows.reduce((s,r)=>s+getContrib(r,i),0);return`<td class="${v<0?'neg':''}">${fmt(v)}</td>`;}).join('')}
+      <td class="${rows.reduce((s,r)=>s+totalOf(i=>getContrib(r,i)),0)<0?'neg':''}">${fmt(rows.reduce((s,r)=>s+totalOf(i=>getContrib(r,i)),0))}</td></tr>`;
+    const netTotals = showPeriods.map((_,i)=>rows.reduce((s,r)=>s+getNet(r,i),0));
+    const grandNet = netTotals.reduce((a,b)=>a+b,0);
+    html += `<tr class="total-row" style="border-top:2px solid var(--border2)"><td>Net Cash Flow</td>
+      ${netTotals.map(v=>`<td class="${v>=0?'pos':'neg'}">${fmt(v)}</td>`).join('')}
+      <td class="${grandNet>=0?'pos':'neg'}">${fmt(grandNet)}</td></tr>`;
+
+  } else {
+    // GROUPED: Asset class → Flow type → Position
+    const classOrder = ['pe','hf','equity','re','credit','tax','liability','other'];
+    const byClass = {};
+    rows.forEach(r => {
+      const t = r.asset.type;
+      if (!byClass[t]) byClass[t] = [];
+      byClass[t].push(r);
+    });
+
+    classOrder.forEach(cls => {
+      const clsRows = byClass[cls];
+      if (!clsRows || !clsRows.length) return;
+      const clsKey = `cls_${cls}`;
+      const collapsed = collapsedGroups.has(clsKey);
+
+      // Class header
+      const clsNetTotals = showPeriods.map((_,i) => clsRows.reduce((s,r)=>s+getNet(r,i),0));
+      const clsGrandTotal = clsNetTotals.reduce((a,b)=>a+b,0);
+      html += `<tr class="row-group-header" onclick="toggleGroup('${clsKey}')" style="cursor:pointer">
+        <td style="padding-left:16px">
+          <button class="collapse-btn">${collapsed?'▶':'▼'}</button>
+          <span style="color:${TYPES[cls]?.color}">${TYPES[cls]?.label}</span>
+          <span style="color:var(--text3);margin-left:8px;font-size:0.62rem">${clsRows.length} position${clsRows.length>1?'s':''}</span>
+        </td>
+        ${clsNetTotals.map(v=>`<td class="${v>0?'pos':v<0?'neg':''}" style="font-size:0.7rem">${v!==0?fmt(v):'—'}</td>`).join('')}
+        <td class="${clsGrandTotal>=0?'pos':'neg'}" style="font-size:0.7rem;font-weight:500">${fmt(clsGrandTotal)}</td>
+      </tr>`;
+
+      if (!collapsed) {
+        // Flow type sub-groups within class
+        const flowDefs = [
+          { key:'distrib', label:'Distributions', fn: getDistrib, cls_:'pos' },
+          { key:'contrib', label:'Contributions', fn: getContrib, cls_:'neg' },
+          { key:'nav',     label:'NAV',           fn: getNav,     cls_:'' },
+        ];
+        flowDefs.forEach(fd => {
+          const flowKey = `flow_${cls}_${fd.key}`;
+          const flowCollapsed = collapsedGroups.has(flowKey);
+          const flowVals = showPeriods.map((_,i) => clsRows.reduce((s,r)=>s+fd.fn(r,i),0));
+          const flowTotal = flowVals.reduce((a,b)=>a+b,0);
+          if (flowVals.every(v=>v===0)) return;
+
+          html += `<tr class="row-subtype" onclick="toggleGroup('${flowKey}')" style="cursor:pointer">
+            <td style="padding-left:28px">
+              <button class="collapse-btn">${flowCollapsed?'▶':'▼'}</button>
+              ${fd.label}
+            </td>
+            ${flowVals.map(v=>`<td class="${v>0?'pos':v<0?'neg':''}">${v!==0?fmt(v):'—'}</td>`).join('')}
+            <td class="${flowTotal>0?'pos':flowTotal<0?'neg':''}">${flowTotal!==0?fmt(flowTotal):'—'}</td>
+          </tr>`;
+
+          if (!flowCollapsed) {
+            clsRows.forEach(row => {
+              const vals = showPeriods.map((_,i) => fd.fn(row,i));
+              const tot = vals.reduce((a,b)=>a+b,0);
+              if (vals.every(v=>v===0)) return;
+              html += `<tr class="row-position" onclick="showDetail('${row.asset.id}')" style="cursor:pointer">
+                <td style="padding-left:44px;color:var(--text2)">${row.asset.name}</td>
+                ${vals.map(v=>`<td class="${v>0?'pos':v<0?'neg':''}" style="color:var(--text2)">${v!==0?fmt(v):'—'}</td>`).join('')}
+                <td class="${tot>0?'pos':tot<0?'neg':''}" style="color:var(--text2)">${tot!==0?fmt(tot):'—'}</td>
+              </tr>`;
+            });
+          }
+        });
+        // Class subtotal
+        html += `<tr class="row-subtotal">
+          <td style="padding-left:28px">↳ ${TYPES[cls]?.label} Net</td>
+          ${clsNetTotals.map(v=>`<td class="${v>0?'pos':v<0?'neg':''}">${fmt(v)}</td>`).join('')}
+          <td class="${clsGrandTotal>=0?'pos':'neg'}">${fmt(clsGrandTotal)}</td>
+        </tr>`;
+      }
+    });
+
+    // Grand total
+    const grandTotals = showPeriods.map((_,i) => rows.reduce((s,r)=>s+getNet(r,i),0));
+    const grandNet = grandTotals.reduce((a,b)=>a+b,0);
+    html += `<tr class="total-row" style="border-top:2px solid var(--border2)"><td>Portfolio Net CF</td>
+      ${grandTotals.map(v=>`<td class="${v>=0?'pos':'neg'}">${fmt(v)}</td>`).join('')}
+      <td class="${grandNet>=0?'pos':'neg'}">${fmt(grandNet)}</td></tr>`;
+  }
+
+  tbody.innerHTML = html;
+}
+
+// ============================================================
+// LIQUIDITY ENGINE
+// ============================================================
+function computeLiquidityProfile(a) {
+  // Returns { daysToFirstRedemption, liquidValue, profile }
+  const now = new Date();
+  const startYear = a.startYear || a.vintage || now.getFullYear();
+  const monthsInvested = (now.getFullYear() - startYear) * 12 + now.getMonth();
+
+  if (a.type === 'equity' || a.type === 'credit') {
+    return { daysToFirst: 0, daysToFull: 3, liquidValue: a.commitment, bucketLabel: 'T+3', color: '#4caf7d' };
+  }
+  if (a.type === 'pe') {
+    return { daysToFirst: 9999, daysToFull: 9999, liquidValue: 0, bucketLabel: 'Illiquid', color: '#6b746c' };
+  }
+  if (a.type === 're') {
+    return { daysToFirst: 180, daysToFull: 365, liquidValue: a.commitment * 0.7, bucketLabel: '180+ days', color: '#e0905c' };
+  }
+  if (a.type === 'hf') {
+    const lockupRemaining = Math.max(0, (a.lockupMonths || 12) - monthsInvested);
+    const lockupDays = lockupRemaining * 30;
+    const notice = a.noticeDays || 90;
+    const freqDays = { monthly: 30, quarterly: 90, 'semi-annual': 180, annual: 365 }[a.redemptionFreq] || 90;
+    // Next redemption date after lockup
+    const daysToFirst = lockupDays > 0 ? lockupDays + notice : notice;
+    // Gate: only (1 - gatePct) of NAV redeemable per period
+    const gateFactor = 1 - (a.gatePct || 0);
+    const sideLeft = 1 - (a.sidePocketPct || 0);
+    const liquidValue = a.commitment * gateFactor * sideLeft;
+    const bucketLabel = lockupDays > 0 ? `Locked (${lockupRemaining}mo)` : daysToFirst <= 30 ? '≤30 days' : daysToFirst <= 90 ? '31–90 days' : '91–180 days';
+    const color = lockupDays > 0 ? '#6b746c' : daysToFirst <= 30 ? '#4caf7d' : daysToFirst <= 90 ? '#5b9bd5' : '#c9a84c';
+    return { daysToFirst, daysToFull: daysToFirst + freqDays, liquidValue, bucketLabel, color, lockupDays, notice, freqDays, gateFactor, sideLeft };
+  }
+  return { daysToFirst: 9999, daysToFull: 9999, liquidValue: 0, bucketLabel: 'N/A', color: '#6b746c' };
+}
+
+function renderLiquidity() {
+  const content = document.getElementById('mainContent');
+  const investable = assets.filter(a => ['pe','hf','equity','re','credit','other'].includes(a.type));
+
+  // Build liquidity profiles
+  const profiles = investable.map(a => ({ asset: a, ...computeLiquidityProfile(a) }));
+  profiles.sort((a,b) => a.daysToFirst - b.daysToFirst);
+
+  const totalAum = investable.reduce((s,a) => s+(a.commitment||0),0);
+  const totalLiquid = profiles.reduce((s,p) => s+(p.liquidValue||0),0);
+
+  // Buckets
+  const buckets = [
+    { label: 'Same Day / T+3',  days: 3,   cls: 'days-0'  },
+    { label: '≤ 30 days',       days: 30,  cls: 'days-30' },
+    { label: '31–90 days',      days: 90,  cls: 'days-90' },
+    { label: '91–180 days',     days: 180, cls: 'days-180'},
+    { label: '181–365 days',    days: 365, cls: 'days-360'},
+    { label: 'Illiquid / Locked', days: 9999, cls: 'days-lock'},
+  ];
+  const bucketVals = buckets.map(b => {
+    const prev = buckets[buckets.indexOf(b)-1]?.days ?? -1;
+    return profiles.filter(p => p.daysToFirst > prev && p.daysToFirst <= b.days)
+      .reduce((s,p) => s+(p.liquidValue||p.asset.commitment||0), 0);
+  });
+
+  // Raise waterfall
+  const waterfall = [];
+  let cumRaised = 0;
+  profiles.forEach(p => {
+    if (p.daysToFirst >= 9999) return;
+    const avail = Math.min(p.liquidValue, p.asset.commitment);
+    if (avail <= 0) return;
+    waterfall.push({ ...p, avail, cumAfter: cumRaised + avail });
+    cumRaised += avail;
+  });
+
+  const target = liqRaiseTarget;
+  let daysToTarget = null;
+  let cumForTarget = 0;
+  for (const w of waterfall) {
+    cumForTarget += w.avail;
+    if (cumForTarget >= target) { daysToTarget = w.daysToFirst; break; }
+  }
+
+  const daysBadgeCls = (d) => d <= 3 ? 'days-0' : d <= 30 ? 'days-30' : d <= 90 ? 'days-90' : d <= 180 ? 'days-180' : d <= 365 ? 'days-360' : 'days-lock';
+
+  content.innerHTML = `
+    <div style="overflow-y:auto;flex:1">
+      <!-- Summary strip -->
+      <div class="summary-row" style="grid-template-columns:repeat(4,1fr)">
+        <div class="summary-card">
+          <div class="summary-label">Investable AUM</div>
+          <div class="summary-value neutral">${fmt(totalAum)}</div>
+          <div class="summary-sub">${investable.length} positions</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Redeemable within 90d</div>
+          <div class="summary-value pos">${fmt(bucketVals[0]+bucketVals[1]+bucketVals[2])}</div>
+          <div class="summary-sub">${fmtPct(totalAum ? (bucketVals[0]+bucketVals[1]+bucketVals[2])/totalAum : 0)} of AUM</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Hedge Fund AUM</div>
+          <div class="summary-value neutral">${fmt(assets.filter(a=>a.type==='hf').reduce((s,a)=>s+(a.commitment||0),0))}</div>
+          <div class="summary-sub">${assets.filter(a=>a.type==='hf').length} funds</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Illiquid / PE</div>
+          <div class="summary-value neutral">${fmt(bucketVals[5])}</div>
+          <div class="summary-sub">${fmtPct(totalAum ? bucketVals[5]/totalAum : 0)} of AUM</div>
+        </div>
+      </div>
+
+      <div class="liq-grid">
+
+        <!-- RAISE SCENARIO -->
+        <div class="liq-card" style="grid-column:1/-1">
+          <div class="liq-card-header">
+            Days-to-Cash Scenario
+            <span style="font-size:0.68rem;color:var(--text3)">How quickly can you raise a target amount?</span>
+          </div>
+          <div class="liq-raise-input">
+            <span class="liq-raise-label">Raise Target</span>
+            <input type="number" value="${liqRaiseTarget}" step="500000" min="0"
+              style="width:160px"
+              onchange="liqRaiseTarget=parseFloat(this.value)||0;renderLiquidity()">
+            <span style="flex:1"></span>
+            ${daysToTarget !== null
+              ? `<span style="font-size:0.75rem;color:var(--text2)">Can raise ${fmt(target)} in</span>
+                 <span class="days-badge ${daysBadgeCls(daysToTarget)}" style="font-size:0.75rem;padding:3px 10px">${daysToTarget <= 3 ? 'Same day' : daysToTarget + ' days'}</span>`
+              : `<span style="font-size:0.75rem;color:var(--red)">Insufficient liquid assets for ${fmt(target)}</span>`
+            }
+          </div>
+          <div style="padding:0 16px 4px">
+            ${waterfall.length === 0 ? '<div class="empty-state" style="padding:24px">No redeemable positions</div>' :
+              waterfall.map((w, idx) => {
+                const pct = Math.min(100, (w.cumAfter / target) * 100);
+                const isEnough = w.cumAfter >= target;
+                const contrib = Math.min(w.avail, Math.max(0, target - (w.cumAfter - w.avail)));
+                return `
+                <div class="liq-waterfall-row">
+                  <div class="liq-rank">${idx+1}</div>
+                  <div class="asset-dot" style="background:${TYPES[w.asset.type]?.color};flex-shrink:0"></div>
+                  <div class="liq-name">${w.asset.name}</div>
+                  <span class="days-badge ${daysBadgeCls(w.daysToFirst)}">${w.daysToFirst <= 3 ? 'T+3' : w.daysToFirst + 'd'}</span>
+                  <div class="liq-amount">${fmt(w.avail)}</div>
+                  <div class="liq-bar-wrap">
+                    <div class="liq-bar-bg">
+                      <div class="liq-bar-fill" style="width:${Math.min(100,(w.avail/Math.max(...waterfall.map(x=>x.avail)))*100)}%;background:${w.color}"></div>
+                    </div>
+                    <div class="liq-cumulative">${fmtPct(totalAum ? w.cumAfter/totalAum : 0)} cumulative</div>
+                  </div>
+                  ${isEnough && (w.cumAfter - w.avail) < target ? '<span style="font-size:0.65rem;color:var(--green);white-space:nowrap">✓ Target met</span>' : ''}
+                </div>`;
+              }).join('')
+            }
+          </div>
+        </div>
+
+        <!-- LIQUIDITY BUCKETS -->
+        <div class="liq-card">
+          <div class="liq-card-header">Liquidity Buckets</div>
+          <div class="liq-card-body">
+            ${buckets.map((b,i) => {
+              const v = bucketVals[i];
+              if (v === 0) return '';
+              const pct = totalAum ? v/totalAum : 0;
+              const colors = ['#4caf7d','#4caf7d','#5b9bd5','#c9a84c','#e0905c','#6b746c'];
+              return `<div>
+                <div class="liq-bucket">
+                  <div>
+                    <div class="liq-bucket-label">${b.label}</div>
+                  </div>
+                  <div style="text-align:right">
+                    <div class="liq-bucket-val">${fmt(v)}</div>
+                    <div style="font-size:0.65rem;color:var(--text3)">${fmtPct(pct)}</div>
+                  </div>
+                </div>
+                <div class="liq-bucket-bar"><div class="liq-bucket-fill" style="width:${(pct*100).toFixed(1)}%;background:${colors[i]}"></div></div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- HEDGE FUND TERMS -->
+        <div class="liq-card">
+          <div class="liq-card-header">Hedge Fund Redemption Terms</div>
+          <div class="liq-card-body" style="padding:0">
+            ${assets.filter(a=>a.type==='hf').length === 0
+              ? '<div class="empty-state">No hedge fund positions</div>'
+              : `<table class="cf-table" style="font-size:0.7rem">
+                <thead><tr>
+                  <th style="text-align:left;padding-left:14px">Fund</th>
+                  <th>Lock-up</th>
+                  <th>Notice</th>
+                  <th>Freq.</th>
+                  <th>Gate</th>
+                  <th>Days→Cash</th>
+                </tr></thead>
+                <tbody>
+                  ${assets.filter(a=>a.type==='hf').map(a => {
+                    const p = computeLiquidityProfile(a);
+                    const now = new Date();
+                    const monthsIn = (now.getFullYear()-(a.startYear||2024))*12+now.getMonth();
+                    const lockLeft = Math.max(0,(a.lockupMonths||0)-monthsIn);
+                    return `<tr onclick="showDetail('${a.id}')" style="cursor:pointer">
+                      <td style="padding-left:14px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.name}</td>
+                      <td>${a.lockupMonths||0}mo${lockLeft>0?` <span style="color:var(--red);font-size:0.6rem">(${lockLeft}mo left)</span>`:' <span style="color:var(--green);font-size:0.6rem">✓</span>'}</td>
+                      <td>${a.noticeDays||90}d</td>
+                      <td style="text-transform:capitalize">${a.redemptionFreq||'quarterly'}</td>
+                      <td>${fmtPct(a.gatePct||0)}</td>
+                      <td><span class="days-badge ${daysBadgeCls(p.daysToFirst)}">${p.daysToFirst>=9999?'Locked':p.daysToFirst+'d'}</span></td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>`
+            }
+          </div>
+        </div>
+
+      </div>
+    </div>
+  `;
+}
+
+function renderAssumptions() {
+  const content = document.getElementById('mainContent');
+  content.innerHTML = `
+    <div style="padding:24px;max-width:680px">
+      <div style="font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:var(--text2);margin-bottom:20px">Model Assumptions</div>
+      ${assets.map(a => `
+        <div style="border:1px solid var(--border);border-radius:3px;margin-bottom:12px;overflow:hidden">
+          <div style="padding:12px 16px;background:var(--bg3);display:flex;align-items:center;justify-content:space-between">
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="asset-dot" style="background:${TYPES[a.type]?.color}"></div>
+              <span style="font-size:0.85rem">${a.name}</span>
+              <span class="tag ${TYPES[a.type]?.tag}">${TYPES[a.type]?.label}</span>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="openEdit('${a.id}')">Edit</button>
+          </div>
+          <div style="padding:12px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+            ${renderAssetAssumptions(a)}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderAssetAssumptions(a) {
+  const items = [];
+  if (a.type === 'pe') {
+    items.push(['Commitment', fmt(a.commitment)], ['Vintage', a.vintage], ['Fund Life', a.lifeYears + ' yr'], ['Bow Factor', fmtPct(a.bow)], ['Target Gross IRR', fmtPct(a.growthRate)]);
+  } else if (a.type === 'hf') {
+    items.push(['AUM', fmt(a.commitment)], ['Return Target', fmtPct(a.returnRate||0)], ['Lock-up', (a.lockupMonths||0)+'mo'], ['Notice', (a.noticeDays||90)+'d'], ['Freq.', a.redemptionFreq||'quarterly'], ['Gate', fmtPct(a.gatePct||0)]);
+  } else if (['equity','re','credit'].includes(a.type)) {
+    items.push(['AUM', fmt(a.commitment)], ['Annual Return', fmtPct(a.returnRate||0)], ['Yield', fmtPct(a.yieldRate||0)], ['Start Year', a.startYear]);
+  } else {
+    items.push(['Annual Flow', fmt(a.annualFlow)], ['Growth Rate', fmtPct(a.growthRate||0)], ['Start Year', a.startYear], ['Horizon', a.lifeYears + ' yr']);
+  }
+  return items.map(([k,v]) => `
+    <div>
+      <div class="detail-key">${k}</div>
+      <div class="detail-val" style="margin-top:2px">${v}</div>
+    </div>
+  `).join('');
+}
+
+function renderChart(labels, netCf, inflows, outflows, navData) {
+  if (chart) { chart.destroy(); chart = null; }
+  const ctx = document.getElementById('mainChart');
+  if (!ctx) return;
+
+  let datasets = [];
+  if (chartMode === 'net') {
+    datasets = [{
+      label: 'Net Cash Flow',
+      data: netCf,
+      backgroundColor: netCf.map(v => v >= 0 ? 'rgba(76,175,125,0.5)' : 'rgba(224,92,92,0.5)'),
+      borderColor: netCf.map(v => v >= 0 ? '#4caf7d' : '#e05c5c'),
+      borderWidth: 1,
+      type: 'bar'
+    }];
+  } else if (chartMode === 'stacked') {
+    datasets = [
+      { label: 'Distributions', data: inflows, backgroundColor: 'rgba(76,175,125,0.6)', borderColor: '#4caf7d', borderWidth: 1, type: 'bar' },
+      { label: 'Capital Calls', data: outflows, backgroundColor: 'rgba(224,92,92,0.6)', borderColor: '#e05c5c', borderWidth: 1, type: 'bar' },
+    ];
+  } else {
+    datasets = [{
+      label: 'Portfolio NAV',
+      data: navData,
+      backgroundColor: 'rgba(201,168,76,0.15)',
+      borderColor: '#c9a84c',
+      borderWidth: 1.5,
+      type: 'line',
+      fill: true,
+      tension: 0.3,
+      pointRadius: labels.length > 20 ? 0 : 3,
+    }];
+  }
+
+  chart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: datasets.length > 1, labels: { color: '#9aa39b', font: { family: 'DM Mono', size: 11 } } },
+        tooltip: {
+          backgroundColor: '#1c1f1d',
+          borderColor: '#3a3f3c',
+          borderWidth: 1,
+          titleColor: '#9aa39b',
+          bodyColor: '#e8ece9',
+          callbacks: {
+            label: ctx => `${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#6b746c', font: { family: 'DM Mono', size: 10 }, maxTicksLimit: 12, maxRotation: 0 },
+          grid: { color: 'rgba(46,51,48,0.5)' }
+        },
+        y: {
+          ticks: { color: '#6b746c', font: { family: 'DM Mono', size: 10 }, callback: v => fmt(v) },
+          grid: { color: 'rgba(46,51,48,0.5)' }
+        }
+      }
+    }
+  });
+}
+
+// ============================================================
+// DETAIL PANEL
+// ============================================================
+function showDetail(id) {
+  const a = assets.find(x => x.id === id);
+  if (!a) return;
+
+  document.querySelectorAll('.asset-item').forEach(el => el.classList.remove('active'));
+  const el = document.getElementById(`ai-${id}`);
+  if (el) el.classList.add('active');
+
+  document.getElementById('detailTitle').textContent = a.name;
+  const body = document.getElementById('detailBody');
+
+  let html = `
+    <div style="margin-bottom:12px"><span class="tag ${TYPES[a.type]?.tag}" style="font-size:0.72rem">${TYPES[a.type]?.label}</span></div>
+    ${a.notes ? `<div style="font-size:0.75rem;color:var(--text2);margin-bottom:12px;font-style:italic">"${a.notes}"</div>` : ''}
+  `;
+
+  if (a.type === 'pe') {
+    const { periods, rows } = computeAll();
+    const row = rows.find(r => r.asset.id === id);
+    const totalDistrib = row ? row.periods.reduce((s,p) => s + (p.distrib||0), 0) : 0;
+    const totalContrib = row ? row.periods.reduce((s,p) => s + Math.abs(p.contrib||0), 0) : 0;
+    const moic = totalContrib > 0 ? (totalDistrib / totalContrib).toFixed(2) : '—';
+    const isManual = a.peInputMode === 'manual';
+
+    html += `
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <div class="sub-section-title" style="margin:0">${isManual ? 'Manual Cash Flow Override' : 'Takahashi-Alexander Model'}</div>
+        <span class="tag" style="background:${isManual?'rgba(91,155,213,0.2)':'rgba(155,127,212,0.2)'};color:${isManual?'var(--blue)':'var(--purple)'}">${isManual?'Manual':'TA Model'}</span>
+      </div>
+      <div class="ta-model-grid">
+        <div class="ta-cell"><div class="ta-cell-label">Commitment</div><div class="ta-cell-val">${fmt(a.commitment)}</div></div>
+        <div class="ta-cell"><div class="ta-cell-label">Vintage</div><div class="ta-cell-val">${a.vintage}</div></div>
+        <div class="ta-cell"><div class="ta-cell-label">Fund Life</div><div class="ta-cell-val">${a.lifeYears} yrs</div></div>
+        ${isManual
+          ? `<div class="ta-cell"><div class="ta-cell-label">Years w/ Data</div><div class="ta-cell-val">${Object.keys(a.manualFlows||{}).filter(yr => (a.manualFlows[yr].contrib||0)+(a.manualFlows[yr].distrib||0) > 0).length}</div></div>`
+          : `<div class="ta-cell"><div class="ta-cell-label">Bow Factor</div><div class="ta-cell-val">${fmtPct(a.bow)}</div></div>`
+        }
+        ${isManual
+          ? `<div class="ta-cell"><div class="ta-cell-label">Total Contrib Entered</div><div class="ta-cell-val">${fmt(Object.values(a.manualFlows||{}).reduce((s,r)=>s+(r.contrib||0),0))}</div></div>`
+          : `<div class="ta-cell"><div class="ta-cell-label">Target Gross IRR</div><div class="ta-cell-val">${fmtPct(a.growthRate)}</div></div>`
+        }
+        <div class="ta-cell"><div class="ta-cell-label">Proj. MOIC</div><div class="ta-cell-val">${moic}x</div></div>
+      </div>
+      <div class="divider"></div>
+      <div class="detail-row"><span class="detail-key">Total Distributions (proj.)</span><span class="detail-val pos">${fmt(totalDistrib)}</span></div>
+      <div class="detail-row"><span class="detail-key">Total Capital Called (proj.)</span><span class="detail-val neg">−${fmt(totalContrib, true)}</span></div>
+      <p class="note">${isManual ? 'Using manually entered cash flows. Switch to TA Model in Edit to revert to parametric.' : 'TA model uses bow-shaped pacing for contributions and accelerating distributions during harvest period.'}</p>
+    `;
+  } else if (a.type === 'hf') {
+    const lp = computeLiquidityProfile(a);
+    const now = new Date();
+    const monthsIn = (now.getFullYear()-(a.startYear||2024))*12+now.getMonth();
+    const lockLeft = Math.max(0,(a.lockupMonths||0)-monthsIn);
+    const daysBadgeCls = (d) => d<=3?'days-0':d<=30?'days-30':d<=90?'days-90':d<=180?'days-180':d<=365?'days-360':'days-lock';
+    const { rows } = computeAll();
+    const row = rows.find(r => r.asset.id === id);
+    const total = row ? row.periods.reduce((s,p) => s+(p.distrib||0)+(p.contrib||0),0) : 0;
+    html += `
+      <div class="sub-section-title" style="margin-top:4px">Redemption Terms</div>
+      <div class="ta-model-grid">
+        <div class="ta-cell"><div class="ta-cell-label">Lock-up</div><div class="ta-cell-val">${a.lockupMonths||0} months${lockLeft>0?`<div style="font-size:0.62rem;color:var(--red);margin-top:2px">${lockLeft}mo remaining</div>`:' <span style="color:var(--green);font-size:0.68rem">✓ Expired</span>'}</div></div>
+        <div class="ta-cell"><div class="ta-cell-label">Notice Period</div><div class="ta-cell-val">${a.noticeDays||90} days</div></div>
+        <div class="ta-cell"><div class="ta-cell-label">Redemption Freq.</div><div class="ta-cell-val" style="text-transform:capitalize">${a.redemptionFreq||'quarterly'}</div></div>
+        <div class="ta-cell"><div class="ta-cell-label">Gate</div><div class="ta-cell-val">${fmtPct(a.gatePct||0)} per period</div></div>
+        <div class="ta-cell"><div class="ta-cell-label">Side Pocket</div><div class="ta-cell-val">${fmtPct(a.sidePocketPct||0)}</div></div>
+        <div class="ta-cell"><div class="ta-cell-label">Days to Cash</div><div class="ta-cell-val"><span class="days-badge ${daysBadgeCls(lp.daysToFirst)}" style="font-size:0.75rem">${lp.daysToFirst>=9999?'Locked':lp.daysToFirst+'d'}</span></div></div>
+      </div>
+      <div class="divider"></div>
+      <div class="detail-row"><span class="detail-key">AUM / NAV</span><span class="detail-val">${fmt(a.commitment)}</span></div>
+      <div class="detail-row"><span class="detail-key">Redeemable NAV</span><span class="detail-val pos">${fmt(lp.liquidValue)}</span></div>
+      <div class="detail-row"><span class="detail-key">Target Net Return</span><span class="detail-val">${fmtPct(a.returnRate||0)}</span></div>
+      <div class="detail-row"><span class="detail-key">Proj. Net CF (total)</span><span class="detail-val ${total>=0?'pos':'neg'}">${fmt(total)}</span></div>
+    `;
+  } else {
+    const { rows } = computeAll();
+    const row = rows.find(r => r.asset.id === id);
+    const total = row ? row.periods.reduce((s,p) => s + (p.distrib||0) + (p.contrib||0), 0) : 0;
+    html += `
+      <div class="detail-row"><span class="detail-key">AUM / Commitment</span><span class="detail-val">${fmt(a.commitment || a.annualFlow)}</span></div>
+      ${a.returnRate !== undefined ? `<div class="detail-row"><span class="detail-key">Annual Return</span><span class="detail-val">${fmtPct(a.returnRate)}</span></div>` : ''}
+      ${a.yieldRate !== undefined && a.yieldRate > 0 ? `<div class="detail-row"><span class="detail-key">Yield</span><span class="detail-val">${fmtPct(a.yieldRate)}</span></div>` : ''}
+      ${a.growthRate !== undefined ? `<div class="detail-row"><span class="detail-key">Growth Rate</span><span class="detail-val">${fmtPct(a.growthRate)}</span></div>` : ''}
+      <div class="detail-row"><span class="detail-key">Start Year</span><span class="detail-val">${a.startYear}</span></div>
+      <div class="detail-row"><span class="detail-key">Horizon</span><span class="detail-val">${a.lifeYears} yrs</span></div>
+      <div class="divider"></div>
+      <div class="detail-row"><span class="detail-key">Projected Net CF (total)</span><span class="detail-val ${total>=0?'pos':'neg'}">${fmt(total)}</span></div>
+    `;
+  }
+
+  html += `
+    <div class="divider"></div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn btn-outline btn-sm" style="flex:1" onclick="openEdit('${a.id}')">Edit Assumptions</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteAsset('${a.id}');closeDetail()">Remove</button>
+    </div>
+  `;
+
+  body.innerHTML = html;
+  document.getElementById('detailPanel').classList.add('open');
+}
+
+function closeDetail() {
+  document.getElementById('detailPanel').classList.remove('open');
+  document.querySelectorAll('.asset-item').forEach(el => el.classList.remove('active'));
+}
+
+// ============================================================
+// ADD / EDIT MODAL
+// ============================================================
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Add Position';
+  renderModalBody(null);
+  document.getElementById('modalOverlay').classList.remove('hidden');
+}
+
+function openEdit(id) {
+  editingId = id;
+  const a = assets.find(x => x.id === id);
+  document.getElementById('modalTitle').textContent = 'Edit Position';
+  renderModalBody(a);
+  document.getElementById('modalOverlay').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.add('hidden');
+  editingId = null;
+}
+
+let modalType = 'pe';
+function renderModalBody(a) {
+  modalType = a ? a.type : 'pe';
+  const body = document.getElementById('modalBody');
+  const footer = document.getElementById('modalFooter');
+
+  body.innerHTML = `
+    <div class="type-tabs" id="typeTabs">
+      ${Object.entries(TYPES).map(([k,v]) => `
+        <button class="type-tab ${modalType===k?'active':''}" onclick="setModalType('${k}')">${v.label.split(' ')[0]}</button>
+      `).join('')}
+    </div>
+    <div id="modalFields"></div>
+  `;
+
+  footer.innerHTML = `
+    <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-gold" onclick="saveAsset()">Save Position</button>
+  `;
+
+  renderModalFields(a);
+}
+
+function setModalType(t) {
+  modalType = t;
+  document.querySelectorAll('.type-tab').forEach(el => {
+    el.classList.toggle('active', el.textContent.trim() === TYPES[t].label.split(' ')[0]);
+  });
+  renderModalFields(null);
+}
+
+function renderModalFields(a) {
+  const fields = document.getElementById('modalFields');
+  const v = a || {};
+  const baseYear = parseInt(document.getElementById('baseYearSel').value);
+
+  if (modalType === 'pe') {
+    const initMode = v.peInputMode || 'ta';
+    fields.innerHTML = `
+      <div class="form-grid">
+        <div class="form-field full"><div class="form-label">Position Name</div><input type="text" id="f_name" value="${v.name||''}" placeholder="Fund name…"></div>
+        <div class="form-field"><div class="form-label">Commitment ($)</div><input type="number" id="f_commitment" value="${v.commitment||10000000}" step="500000" onchange="refreshManualTable()"></div>
+        <div class="form-field"><div class="form-label">Vintage Year</div><input type="number" id="f_vintage" value="${v.vintage||baseYear}" min="2010" max="2040" onchange="refreshManualTable()"></div>
+        <div class="form-field"><div class="form-label">Fund Life (years)</div><input type="number" id="f_lifeYears" value="${v.lifeYears||12}" min="1" max="30" onchange="refreshManualTable()"></div>
+        <div class="form-field full"><div class="form-label">Notes</div><input type="text" id="f_notes" value="${v.notes||''}" placeholder="Optional description…"></div>
+      </div>
+      <div class="divider" style="margin:14px 0 10px"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div class="form-label" style="margin:0">Cash Flow Input Method</div>
+        <div class="seg-control">
+          <button class="seg-btn ${initMode==='ta'?'active':''}" onclick="setPeMode('ta',this)">TA Model</button>
+          <button class="seg-btn ${initMode==='manual'?'active':''}" onclick="setPeMode('manual',this)">Manual Override</button>
+        </div>
+      </div>
+      <div id="pe_ta_section" style="display:${initMode==='ta'?'block':'none'}">
+        <div class="form-grid">
+          <div class="form-field"><div class="form-label">Bow Factor (0–1)</div><input type="number" id="f_bow" value="${v.bow||0.25}" min="0.05" max="0.6" step="0.01"></div>
+          <div class="form-field"><div class="form-label">Target Gross IRR (%)</div><input type="number" id="f_growthRate" value="${((v.growthRate||0.18)*100).toFixed(1)}" step="0.5"></div>
+        </div>
+        <p class="note" style="margin-top:10px">Bow-shaped pacing for contributions; accelerating distributions during harvest period.</p>
+      </div>
+      <div id="pe_manual_section" style="display:${initMode==='manual'?'block':'none'}">
+        <p class="note" style="margin-bottom:10px">Enter annual contributions (capital calls, as positive $) and distributions for each year of the fund life. NAV is optional — leave 0 to auto-calculate.</p>
+        <div style="overflow-x:auto;max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:3px">
+          <table style="width:100%;border-collapse:collapse;font-size:0.72rem" id="manualFlowTable">
+            <thead style="position:sticky;top:0;z-index:2">
+              <tr>
+                <th style="padding:7px 10px;text-align:left;background:var(--bg3);color:var(--text3);font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1px solid var(--border);font-weight:400">Year</th>
+                <th style="padding:7px 10px;text-align:right;background:var(--bg3);color:var(--text3);font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1px solid var(--border);font-weight:400">Contribution ($)</th>
+                <th style="padding:7px 10px;text-align:right;background:var(--bg3);color:var(--text3);font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1px solid var(--border);font-weight:400">Distribution ($)</th>
+                <th style="padding:7px 10px;text-align:right;background:var(--bg3);color:var(--text3);font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1px solid var(--border);font-weight:400">NAV ($, opt)</th>
+              </tr>
+            </thead>
+            <tbody id="manualFlowBody"></tbody>
+          </table>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:8px;gap:8px">
+          <button class="btn btn-outline btn-sm" onclick="distributeContribs()">Auto-pace contributions</button>
+          <button class="btn btn-outline btn-sm" onclick="clearManualFlows()">Clear all</button>
+        </div>
+      </div>
+    `;
+    // Store current editing manual flows in a temp variable
+    window._editingManualFlows = v.manualFlows ? JSON.parse(JSON.stringify(v.manualFlows)) : {};
+    window._editingPeMode = initMode;
+    refreshManualTable();
+  } else if (modalType === 'hf') {
+    fields.innerHTML = `
+      <div class="form-grid">
+        <div class="form-field full"><div class="form-label">Fund Name</div><input type="text" id="f_name" value="${v.name||''}" placeholder="Fund name…"></div>
+        <div class="form-field"><div class="form-label">AUM / NAV ($)</div><input type="number" id="f_commitment" value="${v.commitment||10000000}" step="500000"></div>
+        <div class="form-field"><div class="form-label">Start Year</div><input type="number" id="f_startYear" value="${v.startYear||baseYear}"></div>
+        <div class="form-field"><div class="form-label">Target Net Return (%)</div><input type="number" id="f_returnRate" value="${((v.returnRate||0.10)*100).toFixed(1)}" step="0.25"></div>
+        <div class="form-field"><div class="form-label">Horizon (years)</div><input type="number" id="f_lifeYears" value="${v.lifeYears||30}" min="1" max="50"></div>
+      </div>
+      <div class="divider" style="margin:14px 0 10px"></div>
+      <div class="sub-section-title">Redemption Terms</div>
+      <div class="sub-section">
+        <div class="form-grid">
+          <div class="form-field">
+            <div class="form-label">Lock-up Period (months)</div>
+            <input type="number" id="f_lockupMonths" value="${v.lockupMonths||12}" min="0" max="60">
+          </div>
+          <div class="form-field">
+            <div class="form-label">Notice Period (days)</div>
+            <input type="number" id="f_noticeDays" value="${v.noticeDays||90}" min="0" max="365">
+          </div>
+          <div class="form-field">
+            <div class="form-label">Redemption Frequency</div>
+            <select id="f_redemptionFreq">
+              <option value="monthly" ${(v.redemptionFreq||'quarterly')==='monthly'?'selected':''}>Monthly</option>
+              <option value="quarterly" ${(v.redemptionFreq||'quarterly')==='quarterly'?'selected':''}>Quarterly</option>
+              <option value="semi-annual" ${(v.redemptionFreq||'')==='semi-annual'?'selected':''}>Semi-Annual</option>
+              <option value="annual" ${(v.redemptionFreq||'')==='annual'?'selected':''}>Annual</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <div class="form-label">Gate (% of fund NAV per period)</div>
+            <input type="number" id="f_gatePct" value="${((v.gatePct||0.25)*100).toFixed(0)}" min="0" max="100" step="5">
+          </div>
+          <div class="form-field">
+            <div class="form-label">Side Pocket (% of NAV)</div>
+            <input type="number" id="f_sidePocketPct" value="${((v.sidePocketPct||0)*100).toFixed(0)}" min="0" max="50" step="5">
+          </div>
+        </div>
+        <p class="note" style="margin-top:8px">Days-to-cash = lock-up remaining + notice period. Gate reduces redeemable NAV per window.</p>
+      </div>
+      <div class="form-grid" style="margin-top:12px">
+        <div class="form-field full"><div class="form-label">Notes</div><input type="text" id="f_notes" value="${v.notes||''}" placeholder="Strategy, manager, terms…"></div>
+      </div>
+    `;
+  } else if (['equity','re','credit'].includes(modalType)) {
+    fields.innerHTML = `
+      <div class="form-grid">
+        <div class="form-field full"><div class="form-label">Position Name</div><input type="text" id="f_name" value="${v.name||''}" placeholder="Position name…"></div>
+        <div class="form-field"><div class="form-label">AUM / Value ($)</div><input type="number" id="f_commitment" value="${v.commitment||10000000}" step="500000"></div>
+        <div class="form-field"><div class="form-label">Start Year</div><input type="number" id="f_startYear" value="${v.startYear||baseYear}"></div>
+        <div class="form-field"><div class="form-label">Annual Return (%)</div><input type="number" id="f_returnRate" value="${((v.returnRate||0.08)*100).toFixed(1)}" step="0.25"></div>
+        <div class="form-field"><div class="form-label">Annual Yield (%)</div><input type="number" id="f_yieldRate" value="${((v.yieldRate||0.02)*100).toFixed(1)}" step="0.25"></div>
+        <div class="form-field"><div class="form-label">Horizon (years)</div><input type="number" id="f_lifeYears" value="${v.lifeYears||20}" min="1" max="50"></div>
+        <div class="form-field full"><div class="form-label">Notes</div><input type="text" id="f_notes" value="${v.notes||''}" placeholder="Optional description…"></div>
+      </div>
+    `;
+  } else {
+    // tax / liability / other
+    const isLiab = modalType === 'liability';
+    fields.innerHTML = `
+      <div class="form-grid">
+        <div class="form-field full"><div class="form-label">Name</div><input type="text" id="f_name" value="${v.name||''}" placeholder="Description…"></div>
+        <div class="form-field"><div class="form-label">Annual Flow ($) ${isLiab?'(negative=outflow)':''}</div><input type="number" id="f_annualFlow" value="${v.annualFlow||(isLiab?-500000:-1000000)}" step="50000"></div>
+        <div class="form-field"><div class="form-label">Growth Rate (%/yr)</div><input type="number" id="f_growthRate" value="${((v.growthRate||0.02)*100).toFixed(1)}" step="0.25"></div>
+        <div class="form-field"><div class="form-label">Start Year</div><input type="number" id="f_startYear" value="${v.startYear||baseYear}"></div>
+        <div class="form-field"><div class="form-label">Duration (years)</div><input type="number" id="f_lifeYears" value="${v.lifeYears||30}" min="1" max="50"></div>
+        <div class="form-field full"><div class="form-label">Notes</div><input type="text" id="f_notes" value="${v.notes||''}" placeholder="Optional description…"></div>
+      </div>
+    `;
+  }
+}
+
+// ============================================================
+// PE MANUAL OVERRIDE HELPERS
+// ============================================================
+function setPeMode(mode, el) {
+  window._editingPeMode = mode;
+  const ctrl = el.closest('.seg-control');
+  ctrl.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('pe_ta_section').style.display = mode === 'ta' ? 'block' : 'none';
+  document.getElementById('pe_manual_section').style.display = mode === 'manual' ? 'block' : 'none';
+  if (mode === 'manual') refreshManualTable();
+}
+
+function getManualTableParams() {
+  const vintage = parseInt(document.getElementById('f_vintage')?.value) || 2026;
+  const life = parseInt(document.getElementById('f_lifeYears')?.value) || 12;
+  return { vintage, life };
+}
+
+function refreshManualTable() {
+  const body = document.getElementById('manualFlowBody');
+  if (!body) return;
+  const { vintage, life } = getManualTableParams();
+  const flows = window._editingManualFlows || {};
+  let html = '';
+  for (let i = 0; i < life; i++) {
+    const yr = vintage + i;
+    const row = flows[yr] || { contrib: 0, distrib: 0, nav: 0 };
+    html += `
+      <tr style="border-bottom:1px solid var(--border)">
+        <td style="padding:5px 10px;color:var(--text3);font-size:0.7rem">${yr}</td>
+        <td style="padding:3px 6px">
+          <input type="number" min="0" step="100000" value="${row.contrib||0}"
+            style="width:100%;background:var(--bg4);border:1px solid var(--border2);color:var(--red);padding:4px 7px;border-radius:2px;font-family:'DM Mono',monospace;font-size:0.72rem;text-align:right"
+            onchange="updateManualFlow(${yr},'contrib',this.value)">
+        </td>
+        <td style="padding:3px 6px">
+          <input type="number" min="0" step="100000" value="${row.distrib||0}"
+            style="width:100%;background:var(--bg4);border:1px solid var(--border2);color:var(--green);padding:4px 7px;border-radius:2px;font-family:'DM Mono',monospace;font-size:0.72rem;text-align:right"
+            onchange="updateManualFlow(${yr},'distrib',this.value)">
+        </td>
+        <td style="padding:3px 6px">
+          <input type="number" min="0" step="100000" value="${row.nav||0}"
+            style="width:100%;background:var(--bg4);border:1px solid var(--border2);color:var(--text2);padding:4px 7px;border-radius:2px;font-family:'DM Mono',monospace;font-size:0.72rem;text-align:right"
+            onchange="updateManualFlow(${yr},'nav',this.value)">
+        </td>
+      </tr>`;
+  }
+  body.innerHTML = html;
+}
+
+function updateManualFlow(yr, field, val) {
+  if (!window._editingManualFlows) window._editingManualFlows = {};
+  if (!window._editingManualFlows[yr]) window._editingManualFlows[yr] = { contrib: 0, distrib: 0, nav: 0 };
+  window._editingManualFlows[yr][field] = parseFloat(val) || 0;
+}
+
+function collectManualFlows() {
+  // Sync any unfired onchange by reading directly from DOM
+  const body = document.getElementById('manualFlowBody');
+  if (!body) return window._editingManualFlows || {};
+  const flows = {};
+  const { vintage, life } = getManualTableParams();
+  const rows = body.querySelectorAll('tr');
+  rows.forEach((tr, i) => {
+    const yr = vintage + i;
+    const inputs = tr.querySelectorAll('input');
+    if (inputs.length === 3) {
+      flows[yr] = {
+        contrib: parseFloat(inputs[0].value) || 0,
+        distrib: parseFloat(inputs[1].value) || 0,
+        nav: parseFloat(inputs[2].value) || 0,
+      };
+    }
+  });
+  return flows;
+}
+
+function distributeContribs() {
+  // Auto-pace: distribute commitment evenly over first ~45% of life as a bow shape
+  const commitment = parseFloat(document.getElementById('f_commitment')?.value) || 10000000;
+  const { vintage, life } = getManualTableParams();
+  const investYears = Math.max(2, Math.round(life * 0.45));
+  const bow = 0.3;
+  if (!window._editingManualFlows) window._editingManualFlows = {};
+  let total = 0;
+  const raw = [];
+  for (let i = 0; i < investYears; i++) {
+    const t = i / investYears;
+    const shape = t <= bow ? t / bow : (1 - t) / (1 - bow);
+    raw.push(Math.max(0.01, shape));
+    total += raw[i];
+  }
+  const scale = commitment / total;
+  for (let i = 0; i < life; i++) {
+    const yr = vintage + i;
+    if (!window._editingManualFlows[yr]) window._editingManualFlows[yr] = { contrib: 0, distrib: 0, nav: 0 };
+    window._editingManualFlows[yr].contrib = i < investYears ? Math.round(raw[i] * scale / 1000) * 1000 : 0;
+  }
+  refreshManualTable();
+}
+
+function clearManualFlows() {
+  window._editingManualFlows = {};
+  refreshManualTable();
+}
+
+function saveAsset() {
+  const g = id => document.getElementById(id)?.value;
+  const gn = id => parseFloat(g(id)) || 0;
+
+  const name = g('f_name')?.trim();
+  if (!name) { alert('Please enter a position name.'); return; }
+
+  let obj = { type: modalType, name, notes: g('f_notes') || '' };
+  const baseYear = parseInt(document.getElementById('baseYearSel').value);
+
+  if (modalType === 'pe') {
+    const peMode = window._editingPeMode || 'ta';
+    const manualFlows = peMode === 'manual' ? collectManualFlows() : null;
+    obj = { ...obj,
+      commitment: gn('f_commitment'),
+      vintage: gn('f_vintage')||baseYear,
+      lifeYears: gn('f_lifeYears'),
+      bow: peMode === 'ta' ? gn('f_bow') : 0.25,
+      growthRate: peMode === 'ta' ? gn('f_growthRate')/100 : 0.18,
+      yieldRate: 0,
+      startYear: gn('f_vintage')||baseYear,
+      peInputMode: peMode,
+      manualFlows: manualFlows
+    };
+  } else if (modalType === 'hf') {
+    obj = { ...obj,
+      commitment: gn('f_commitment'),
+      startYear: gn('f_startYear')||baseYear,
+      returnRate: gn('f_returnRate')/100,
+      yieldRate: 0,
+      lifeYears: gn('f_lifeYears'),
+      lockupMonths: gn('f_lockupMonths'),
+      noticeDays: gn('f_noticeDays'),
+      redemptionFreq: document.getElementById('f_redemptionFreq')?.value || 'quarterly',
+      gatePct: gn('f_gatePct')/100,
+      sidePocketPct: gn('f_sidePocketPct')/100,
+    };
+  } else if (['equity','re','credit'].includes(modalType)) {
+    obj = { ...obj, commitment: gn('f_commitment'), startYear: gn('f_startYear')||baseYear, returnRate: gn('f_returnRate')/100, yieldRate: gn('f_yieldRate')/100, lifeYears: gn('f_lifeYears') };
+  } else {
+    obj = { ...obj, commitment: 0, annualFlow: gn('f_annualFlow'), growthRate: gn('f_growthRate')/100, startYear: gn('f_startYear')||baseYear, lifeYears: gn('f_lifeYears') };
+  }
+
+  if (editingId) {
+    const idx = assets.findIndex(a => a.id === editingId);
+    if (idx >= 0) assets[idx] = { ...assets[idx], ...obj };
+  } else {
+    assets.push({ id: uid(), ...obj });
+  }
+
+  closeModal();
+  render();
+}
+
+function deleteAsset(id) {
+  if (!confirm('Remove this position?')) return;
+  assets = assets.filter(a => a.id !== id);
+  render();
+}
+
+// ============================================================
+// CSV
+// ============================================================
+function openUpload() { document.getElementById('uploadOverlay').classList.remove('hidden'); }
+function closeUpload() { document.getElementById('uploadOverlay').classList.add('hidden'); }
+
+function handleCSV(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const lines = e.target.result.split('\n').filter(Boolean);
+    const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+    let added = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const vals = lines[i].split(',').map(v => v.trim());
+      const row = {};
+      headers.forEach((h, j) => row[h] = vals[j]);
+      if (!row.name) continue;
+      const type = row.type || 'other';
+      const a = {
+        id: uid(), name: row.name, type,
+        commitment: parseFloat(row.commitment) || 0,
+        vintage: parseInt(row.vintage) || 2024,
+        returnRate: parseFloat(row.returnrate) || 0.08,
+        yieldRate: parseFloat(row.yield) || 0.02,
+        startYear: parseInt(row.startyear) || 2026,
+        lifeYears: parseInt(row.lifeyears) || 10,
+        bow: parseFloat(row.bow) || 0.25,
+        growthRate: parseFloat(row.growthrate) || 0.15,
+        notes: row.notes || ''
+      };
+      assets.push(a);
+      added++;
+    }
+    document.getElementById('uploadStatus').textContent = `✓ Imported ${added} position${added !== 1 ? 's' : ''}.`;
+    setTimeout(() => { closeUpload(); render(); }, 1000);
+  };
+  reader.readAsText(file);
+}
+
+function exportCSV() {
+  const { periods, rows } = computeAll();
+  const header = ['Position', 'Type', ...periods.map(p => p.label)].join(',');
+  const body = rows.map(row => {
+    const net = row.periods.map(p => ((p.distrib||0) + (p.contrib||0)).toFixed(0));
+    return [row.asset.name, row.asset.type, ...net].join(',');
+  }).join('\n');
+  const blob = new Blob([header + '\n' + body], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'meridian_cashflows.csv'; a.click();
+}
+
+// ============================================================
+// CONTROLS
+// ============================================================
+function setPeriod(p, el) {
+  period = p;
+  document.querySelectorAll('.seg-btn').forEach(b => {
+    if (['Annual','Quarterly','Monthly'].includes(b.textContent)) b.classList.remove('active');
+  });
+  el.classList.add('active');
+  render();
+}
+
+function setChartMode(m, el) {
+  chartMode = m;
+  const toolbar = el.closest('.seg-control');
+  toolbar.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function switchTab(tab, el) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  // Hide period toolbar on non-data tabs
+  const toolbar = document.querySelector('.toolbar');
+  if (toolbar) toolbar.style.display = (tab === 'liquidity' || tab === 'assumptions') ? 'none' : '';
+  render();
+}
+
+// ============================================================
+// PDF IMPORT
+// ============================================================
+let pdfExtracted = null; // parsed fields from Claude
+let pdfDraftAsset = {};  // working form state
+
+function openPdfImport() {
+  pdfExtracted = null;
+  pdfDraftAsset = {};
+  document.getElementById('pdfImportOverlay').classList.remove('hidden');
+  renderPdfStep1();
+}
+
+function closePdfImport() {
+  document.getElementById('pdfImportOverlay').classList.add('hidden');
+}
+
+function renderPdfStep1() {
+  document.getElementById('pdfStepIndicator').textContent = 'Step 1 of 2 — Upload';
+  document.getElementById('pdfFooterLeft').textContent = 'Supported: PPMs, subscription docs, capital account statements, tear sheets';
+  document.getElementById('pdfFooterRight').innerHTML = `<button class="btn btn-outline" onclick="closePdfImport()">Cancel</button>`;
+
+  document.getElementById('pdfModalBody').innerHTML = `
+    <div style="display:flex;flex:1;align-items:center;justify-content:center;padding:32px">
+      <div style="max-width:480px;width:100%">
+        <div class="drop-zone" id="pdfDropZone"
+          ondragover="event.preventDefault();this.classList.add('drag-over')"
+          ondragleave="this.classList.remove('drag-over')"
+          ondrop="handlePdfDrop(event)"
+          onclick="document.getElementById('pdfFileInput').click()">
+          <div class="drop-icon">📄</div>
+          <div class="drop-title">Drop your fund document here</div>
+          <div class="drop-sub">or click to browse — PDF up to 30MB</div>
+          <input type="file" id="pdfFileInput" accept=".pdf" style="display:none" onchange="handlePdfFile(event)">
+        </div>
+        <div style="margin-top:20px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+          ${['PPM / Offering Memo','Capital Account Statement','Term Sheet / Tear Sheet','Subscription Agreement','Fund Financial Statement','Side Letter'].map(t => `
+            <div style="padding:8px 10px;border:1px solid var(--border);border-radius:3px;font-size:0.68rem;color:var(--text3);text-align:center">${t}</div>
+          `).join('')}
+        </div>
+        <p class="note" style="text-align:center;margin-top:16px">Claude will extract fund name, commitment size, vintage, strategy, fee terms, and more — you review everything before saving.</p>
+      </div>
+    </div>
+  `;
+}
+
+function handlePdfDrop(e) {
+  e.preventDefault();
+  document.getElementById('pdfDropZone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type === 'application/pdf') processPdfFile(file);
+  else alert('Please drop a PDF file.');
+}
+
+function handlePdfFile(e) {
+  const file = e.target.files[0];
+  if (file) processPdfFile(file);
+}
+
+function processPdfFile(file) {
+  // Show thinking state
+  document.getElementById('pdfStepIndicator').textContent = 'Analyzing document…';
+  document.getElementById('pdfFooterRight').innerHTML = `<button class="btn btn-outline" onclick="closePdfImport()">Cancel</button>`;
+  document.getElementById('pdfModalBody').innerHTML = `
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;width:100%">
+      <div class="thinking-wrap">
+        <div class="thinking-spinner"></div>
+        <div class="thinking-label">Reading document…</div>
+        <div class="thinking-sub" id="thinkingStatus">Extracting text from PDF</div>
+      </div>
+    </div>
+  `;
+
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    const base64Data = e.target.result.split(',')[1];
+    document.getElementById('thinkingStatus').textContent = 'Sending to Claude for analysis…';
+    try {
+      const extracted = await callClaudeWithPdf(base64Data, file.name);
+      pdfExtracted = extracted;
+      renderPdfStep2(file.name);
+    } catch(err) {
+      document.getElementById('pdfModalBody').innerHTML = `
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:32px">
+          <div style="text-align:center;color:var(--red)">
+            <div style="font-size:1.5rem;margin-bottom:10px">⚠</div>
+            <div style="font-size:0.85rem;margin-bottom:6px">Analysis failed</div>
+            <div style="font-size:0.72rem;color:var(--text3)">${err.message}</div>
+            <button class="btn btn-outline btn-sm" style="margin-top:16px" onclick="renderPdfStep1()">Try again</button>
+          </div>
+        </div>`;
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+async function callClaudeWithPdf(base64Data, filename) {
+  const systemPrompt = `You are a financial document analyst specializing in private markets and family office operations. Extract structured investment position data from fund documents.
+
+Return ONLY valid JSON with this exact schema — no preamble, no markdown:
+{
+  "name": "Fund name as it appears in the document",
+  "type": "pe | equity | re | credit | tax | liability | other",
+  "commitment": <number in USD, or null>,
+  "vintage": <4-digit year fund was formed/closed, or null>,
+  "lifeYears": <expected fund life in years, or null>,
+  "startYear": <year LP committed / first close, or null>,
+  "growthRate": <target gross IRR as decimal e.g. 0.20, or null>,
+  "bow": <contribution pacing bow factor 0.1-0.5, or null>,
+  "returnRate": <expected annual return as decimal for non-PE, or null>,
+  "yieldRate": <annual yield/income as decimal, or null>,
+  "annualFlow": <for tax/liability: annual cash flow amount (negative=outflow), or null>,
+  "managementFee": <management fee rate as decimal e.g. 0.02, or null>,
+  "carriedInterest": <carry percentage as decimal e.g. 0.20, or null>,
+  "preferredReturn": <hurdle rate as decimal e.g. 0.08, or null>,
+  "gp": "General Partner / Manager name",
+  "strategy": "Brief strategy description from the document",
+  "geography": "Geographic focus if mentioned",
+  "notes": "Any other relevant notes, caveats, or uncertainties",
+  "confidence": {
+    "name": "high|medium|low",
+    "commitment": "high|medium|low",
+    "vintage": "high|medium|low",
+    "lifeYears": "high|medium|low",
+    "growthRate": "high|medium|low",
+    "type": "high|medium|low"
+  },
+  "rawExcerpts": {
+    "commitment": "exact quote from doc supporting commitment figure",
+    "vintage": "exact quote from doc supporting vintage",
+    "growthRate": "exact quote from doc supporting return target"
+  }
+}
+
+Type classification guide:
+- pe: private equity, venture capital, buyout, growth equity, secondaries
+- equity: public equities, long-only equity
+- re: real estate, REITs, infrastructure
+- credit: private credit, direct lending, distressed debt, fixed income
+- tax: tax obligations, estate planning flows
+- liability: loans, mortgages, other obligations
+- other: hedge funds, commodities, other
+
+If a field cannot be determined from the document, use null. Do not guess — low confidence is better than a wrong number.`;
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': getApiKey(),
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages: [{
+        role: 'user',
+        content: [
+          {
+            type: 'document',
+            source: { type: 'base64', media_type: 'application/pdf', data: base64Data }
+          },
+          {
+            type: 'text',
+            text: `Extract all investment position data from this fund document (${filename}). Focus on commitment amounts, return targets, fund terms, and any cash flow parameters.`
+          }
+        ]
+      }]
+    })
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.error?.message || `API error ${response.status}`);
+  }
+
+  const data = await response.json();
+  const text = data.content?.find(b => b.type === 'text')?.text || '';
+  const clean = text.replace(/```json|```/g, '').trim();
+  return JSON.parse(clean);
+}
+
+function renderPdfStep2(filename) {
+  const ex = pdfExtracted;
+  document.getElementById('pdfStepIndicator').textContent = 'Step 2 of 2 — Review & Edit';
+  document.getElementById('pdfFooterLeft').innerHTML = `<span style="color:var(--green)">✓ Document analyzed</span> — review extracted data and edit before saving`;
+  document.getElementById('pdfFooterRight').innerHTML = `
+    <button class="btn btn-outline" onclick="renderPdfStep1()">← Re-upload</button>
+    <button class="btn btn-gold" onclick="savePdfPosition()">Add to Portfolio →</button>
+  `;
+
+  // Build initial draft asset from extracted
+  pdfDraftAsset = {
+    type: ex.type || 'pe',
+    name: ex.name || '',
+    commitment: ex.commitment || 0,
+    vintage: ex.vintage || new Date().getFullYear(),
+    lifeYears: ex.lifeYears || 12,
+    startYear: ex.startYear || ex.vintage || new Date().getFullYear(),
+    growthRate: ex.growthRate || 0.18,
+    bow: ex.bow || 0.25,
+    returnRate: ex.returnRate || 0.08,
+    yieldRate: ex.yieldRate || 0,
+    annualFlow: ex.annualFlow || 0,
+    notes: [ex.strategy, ex.geography, ex.notes].filter(Boolean).join(' | ') || '',
+    peInputMode: 'ta',
+  };
+
+  const confBadge = (field) => {
+    const c = ex.confidence?.[field];
+    if (!c) return '';
+    const cls = c === 'high' ? 'conf-high' : c === 'medium' ? 'conf-med' : 'conf-low';
+    return `<span class="ef-confidence ${cls}">${c}</span>`;
+  };
+
+  const extractedFields = [
+    { label: 'Fund Name', value: ex.name, field: 'name', conf: 'name' },
+    { label: 'Asset Type', value: TYPES[ex.type]?.label || ex.type, field: 'type', conf: 'type' },
+    { label: 'GP / Manager', value: ex.gp },
+    { label: 'Commitment', value: ex.commitment ? fmt(ex.commitment) : null, field: 'commitment', conf: 'commitment', excerpt: ex.rawExcerpts?.commitment },
+    { label: 'Vintage Year', value: ex.vintage, field: 'vintage', conf: 'vintage', excerpt: ex.rawExcerpts?.vintage },
+    { label: 'Fund Life', value: ex.lifeYears ? ex.lifeYears + ' years' : null, field: 'lifeYears', conf: 'lifeYears' },
+    { label: 'Target Gross IRR', value: ex.growthRate ? fmtPct(ex.growthRate) : null, field: 'growthRate', conf: 'growthRate', excerpt: ex.rawExcerpts?.growthRate },
+    { label: 'Management Fee', value: ex.managementFee ? fmtPct(ex.managementFee) : null },
+    { label: 'Carried Interest', value: ex.carriedInterest ? fmtPct(ex.carriedInterest) : null },
+    { label: 'Preferred Return', value: ex.preferredReturn ? fmtPct(ex.preferredReturn) : null },
+    { label: 'Strategy', value: ex.strategy },
+    { label: 'Geography', value: ex.geography },
+    { label: 'Notes / Caveats', value: ex.notes },
+  ].filter(f => f.value !== null && f.value !== undefined && f.value !== '');
+
+  // Right panel: form (reuse existing modal field logic)
+  const baseYear = new Date().getFullYear();
+  const d = pdfDraftAsset;
+  const isPE = d.type === 'pe';
+
+  document.getElementById('pdfModalBody').innerHTML = `
+    <div class="pdf-left">
+      <div class="pdf-panel-header">
+        <span>Extracted from Document</span>
+        <span style="color:var(--gold);font-size:0.68rem">${filename}</span>
+      </div>
+      <div class="pdf-panel-body">
+        <div class="file-badge">
+          <span class="file-badge-icon">📄</span>
+          <span>${filename}</span>
+        </div>
+        ${ex.notes ? `<div class="ai-note">💡 ${ex.notes}</div>` : ''}
+        ${extractedFields.map(f => `
+          <div class="extracted-field">
+            <div class="ef-label">${f.label}${f.conf ? confBadge(f.conf) : ''}</div>
+            <div class="ef-value">${f.value || '—'}</div>
+            ${f.excerpt ? `<div class="ef-source">"${f.excerpt.slice(0,120)}${f.excerpt.length>120?'…':''}"</div>` : ''}
+          </div>
+        `).join('')}
+        <p class="note" style="margin-top:16px">Confidence badges reflect how clearly each value appeared in the document. Review and correct any fields on the right before saving.</p>
+      </div>
+    </div>
+    <div class="pdf-right">
+      <div class="pdf-panel-header">
+        <span>Position Details — Edit Before Saving</span>
+        <span id="pdfTypeTag" class="tag ${TYPES[d.type]?.tag}">${TYPES[d.type]?.label}</span>
+      </div>
+      <div class="pdf-panel-body">
+        <div class="form-grid" style="margin-bottom:14px">
+          <div class="form-field full">
+            <div class="form-label">Position Name</div>
+            <input type="text" id="pdf_name" value="${d.name}" oninput="pdfDraftAsset.name=this.value">
+          </div>
+          <div class="form-field full">
+            <div class="form-label">Asset Type</div>
+            <select id="pdf_type" onchange="pdfDraftAsset.type=this.value;document.getElementById('pdfTypeTag').className='tag '+(TYPES[this.value]?.tag||'');document.getElementById('pdfTypeTag').textContent=TYPES[this.value]?.label||this.value;togglePdfTypeFields()">
+              ${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${d.type===k?'selected':''}>${v.label}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div id="pdfTypeFields">
+          ${renderPdfTypeFields(d)}
+        </div>
+        <div class="form-field" style="margin-top:10px">
+          <div class="form-label">Notes</div>
+          <input type="text" id="pdf_notes" value="${d.notes}" oninput="pdfDraftAsset.notes=this.value" style="width:100%">
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderPdfTypeFields(d) {
+  const t = d.type;
+  if (t === 'pe') {
+    return `
+      <div class="form-grid">
+        <div class="form-field"><div class="form-label">Commitment ($)</div><input type="number" id="pdf_commitment" value="${d.commitment||0}" step="500000" onchange="pdfDraftAsset.commitment=parseFloat(this.value)||0"></div>
+        <div class="form-field"><div class="form-label">Vintage Year</div><input type="number" id="pdf_vintage" value="${d.vintage||2026}" onchange="pdfDraftAsset.vintage=parseInt(this.value)"></div>
+        <div class="form-field"><div class="form-label">Fund Life (yrs)</div><input type="number" id="pdf_lifeYears" value="${d.lifeYears||12}" onchange="pdfDraftAsset.lifeYears=parseInt(this.value)"></div>
+        <div class="form-field"><div class="form-label">Target Gross IRR (%)</div><input type="number" id="pdf_growthRate" value="${((d.growthRate||0.18)*100).toFixed(1)}" step="0.5" onchange="pdfDraftAsset.growthRate=parseFloat(this.value)/100"></div>
+        <div class="form-field"><div class="form-label">Bow Factor</div><input type="number" id="pdf_bow" value="${d.bow||0.25}" step="0.01" min="0.05" max="0.6" onchange="pdfDraftAsset.bow=parseFloat(this.value)"></div>
+        <div class="form-field"><div class="form-label">Start Year</div><input type="number" id="pdf_startYear" value="${d.startYear||d.vintage||2026}" onchange="pdfDraftAsset.startYear=parseInt(this.value)"></div>
+      </div>`;
+  } else if (t === 'hf') {
+    return `
+      <div class="form-grid">
+        <div class="form-field"><div class="form-label">AUM / NAV ($)</div><input type="number" id="pdf_commitment" value="${d.commitment||0}" step="500000" onchange="pdfDraftAsset.commitment=parseFloat(this.value)||0"></div>
+        <div class="form-field"><div class="form-label">Start Year</div><input type="number" id="pdf_startYear" value="${d.startYear||2026}" onchange="pdfDraftAsset.startYear=parseInt(this.value)"></div>
+        <div class="form-field"><div class="form-label">Target Net Return (%)</div><input type="number" id="pdf_returnRate" value="${((d.returnRate||0.10)*100).toFixed(1)}" step="0.25" onchange="pdfDraftAsset.returnRate=parseFloat(this.value)/100"></div>
+        <div class="form-field"><div class="form-label">Lock-up (months)</div><input type="number" id="pdf_lockupMonths" value="${d.lockupMonths||12}" min="0" onchange="pdfDraftAsset.lockupMonths=parseInt(this.value)"></div>
+        <div class="form-field"><div class="form-label">Notice (days)</div><input type="number" id="pdf_noticeDays" value="${d.noticeDays||90}" min="0" onchange="pdfDraftAsset.noticeDays=parseInt(this.value)"></div>
+        <div class="form-field"><div class="form-label">Redemption Freq.</div>
+          <select id="pdf_redemptionFreq" onchange="pdfDraftAsset.redemptionFreq=this.value">
+            <option value="monthly" ${(d.redemptionFreq||'quarterly')==='monthly'?'selected':''}>Monthly</option>
+            <option value="quarterly" ${(d.redemptionFreq||'quarterly')==='quarterly'?'selected':''}>Quarterly</option>
+            <option value="semi-annual" ${(d.redemptionFreq||'')==='semi-annual'?'selected':''}>Semi-Annual</option>
+            <option value="annual" ${(d.redemptionFreq||'')==='annual'?'selected':''}>Annual</option>
+          </select>
+        </div>
+        <div class="form-field"><div class="form-label">Gate (% per period)</div><input type="number" id="pdf_gatePct" value="${((d.gatePct||0.25)*100).toFixed(0)}" min="0" max="100" step="5" onchange="pdfDraftAsset.gatePct=parseFloat(this.value)/100"></div>
+        <div class="form-field"><div class="form-label">Side Pocket (%)</div><input type="number" id="pdf_sidePocketPct" value="${((d.sidePocketPct||0)*100).toFixed(0)}" min="0" max="50" step="5" onchange="pdfDraftAsset.sidePocketPct=parseFloat(this.value)/100"></div>
+      </div>`;
+  } else if (['equity','re','credit'].includes(t)) {
+    return `
+      <div class="form-grid">
+        <div class="form-field"><div class="form-label">AUM / Value ($)</div><input type="number" id="pdf_commitment" value="${d.commitment||0}" step="500000" onchange="pdfDraftAsset.commitment=parseFloat(this.value)||0"></div>
+        <div class="form-field"><div class="form-label">Start Year</div><input type="number" id="pdf_startYear" value="${d.startYear||2026}" onchange="pdfDraftAsset.startYear=parseInt(this.value)"></div>
+        <div class="form-field"><div class="form-label">Annual Return (%)</div><input type="number" id="pdf_returnRate" value="${((d.returnRate||0.08)*100).toFixed(1)}" step="0.25" onchange="pdfDraftAsset.returnRate=parseFloat(this.value)/100"></div>
+        <div class="form-field"><div class="form-label">Annual Yield (%)</div><input type="number" id="pdf_yieldRate" value="${((d.yieldRate||0)*100).toFixed(1)}" step="0.25" onchange="pdfDraftAsset.yieldRate=parseFloat(this.value)/100"></div>
+        <div class="form-field"><div class="form-label">Horizon (yrs)</div><input type="number" id="pdf_lifeYears" value="${d.lifeYears||20}" onchange="pdfDraftAsset.lifeYears=parseInt(this.value)"></div>
+      </div>`;
+  } else {
+    return `
+      <div class="form-grid">
+        <div class="form-field"><div class="form-label">Annual Flow ($)</div><input type="number" id="pdf_annualFlow" value="${d.annualFlow||0}" step="50000" onchange="pdfDraftAsset.annualFlow=parseFloat(this.value)||0"></div>
+        <div class="form-field"><div class="form-label">Growth Rate (%/yr)</div><input type="number" id="pdf_growthRate" value="${((d.growthRate||0.02)*100).toFixed(1)}" step="0.25" onchange="pdfDraftAsset.growthRate=parseFloat(this.value)/100"></div>
+        <div class="form-field"><div class="form-label">Start Year</div><input type="number" id="pdf_startYear" value="${d.startYear||2026}" onchange="pdfDraftAsset.startYear=parseInt(this.value)"></div>
+        <div class="form-field"><div class="form-label">Duration (yrs)</div><input type="number" id="pdf_lifeYears" value="${d.lifeYears||30}" onchange="pdfDraftAsset.lifeYears=parseInt(this.value)"></div>
+      </div>`;
+  }
+}
+
+function togglePdfTypeFields() {
+  document.getElementById('pdfTypeFields').innerHTML = renderPdfTypeFields(pdfDraftAsset);
+}
+
+function savePdfPosition() {
+  const name = document.getElementById('pdf_name')?.value?.trim() || pdfDraftAsset.name;
+  if (!name) { alert('Please enter a position name.'); return; }
+
+  // Sync final field values from DOM
+  const sync = (id, key, parse) => {
+    const el = document.getElementById(id);
+    if (el) pdfDraftAsset[key] = parse(el.value);
+  };
+  sync('pdf_commitment', 'commitment', parseFloat);
+  sync('pdf_lifeYears', 'lifeYears', parseInt);
+  sync('pdf_startYear', 'startYear', parseInt);
+  sync('pdf_vintage', 'vintage', parseInt);
+  sync('pdf_growthRate', 'growthRate', v => parseFloat(v)/100);
+  sync('pdf_bow', 'bow', parseFloat);
+  sync('pdf_returnRate', 'returnRate', v => parseFloat(v)/100);
+  sync('pdf_yieldRate', 'yieldRate', v => parseFloat(v)/100);
+  sync('pdf_annualFlow', 'annualFlow', parseFloat);
+  sync('pdf_notes', 'notes', v => v);
+  // HF-specific
+  sync('pdf_lockupMonths', 'lockupMonths', parseInt);
+  sync('pdf_noticeDays', 'noticeDays', parseInt);
+  sync('pdf_gatePct', 'gatePct', v => parseFloat(v)/100);
+  sync('pdf_sidePocketPct', 'sidePocketPct', v => parseFloat(v)/100);
+  const freqEl = document.getElementById('pdf_redemptionFreq');
+  if (freqEl) pdfDraftAsset.redemptionFreq = freqEl.value;
+
+  assets.push({ id: uid(), ...pdfDraftAsset, name, peInputMode: pdfDraftAsset.type === 'pe' ? 'ta' : undefined });
+  closePdfImport();
+  render();
+  // Show detail for the newly added asset
+  setTimeout(() => showDetail(assets[assets.length-1].id), 100);
+}
+
+// ============================================================
+// SCENARIO / STRESS TEST
+// ============================================================
+let scenarioShocks = {
+  peIrr: 0,        // bps shift to PE gross IRR
+  returnRate: 0,   // bps shift to all other returns
+  hfReturn: 0,     // bps shift to HF returns
+  taxGrowth: 0,    // bps shift to tax/liability growth
+  noticeMult: 1,   // multiplier on HF notice periods (e.g. 2 = double)
+};
+let scenarioApplied = false;
+let baseAssets = null; // snapshot before scenario applied
+
+const SCENARIOS = [
+  { name: 'Base Case',        shocks: { peIrr:0, returnRate:0, hfReturn:0, taxGrowth:0, noticeMult:1 } },
+  { name: 'Mild Downturn',    shocks: { peIrr:-300, returnRate:-200, hfReturn:-250, taxGrowth:50, noticeMult:1 } },
+  { name: 'Severe Recession', shocks: { peIrr:-700, returnRate:-500, hfReturn:-600, taxGrowth:100, noticeMult:2 } },
+  { name: 'Rising Rates',     shocks: { peIrr:-200, returnRate:-350, hfReturn:-150, taxGrowth:75, noticeMult:1 } },
+  { name: 'Bull Market',      shocks: { peIrr:300, returnRate:400, hfReturn:350, taxGrowth:0, noticeMult:1 } },
+];
+
+function openScenario() {
+  renderScenarioBody();
+  document.getElementById('scenarioOverlay').classList.remove('hidden');
+}
+
+function closeScenario() {
+  document.getElementById('scenarioOverlay').classList.add('hidden');
+}
+
+function resetScenario() {
+  scenarioShocks = { peIrr:0, returnRate:0, hfReturn:0, taxGrowth:0, noticeMult:1 };
+  if (scenarioApplied && baseAssets) {
+    assets = JSON.parse(JSON.stringify(baseAssets));
+    scenarioApplied = false;
+    baseAssets = null;
+  }
+  renderScenarioBody();
+  render();
+  document.getElementById('scenarioStatus').textContent = 'Reset to base case';
+}
+
+function applyScenario() {
+  if (!scenarioApplied) {
+    baseAssets = JSON.parse(JSON.stringify(assets));
+    scenarioApplied = true;
+  } else {
+    // Re-apply from base
+    assets = JSON.parse(JSON.stringify(baseAssets));
+  }
+  const s = scenarioShocks;
+  assets.forEach(a => {
+    if (a.type === 'pe') {
+      a.growthRate = Math.max(0, (a.growthRate || 0.18) + s.peIrr/10000);
+    } else if (a.type === 'hf') {
+      a.returnRate = Math.max(0, (a.returnRate || 0.10) + s.hfReturn/10000);
+      a.noticeDays = Math.round((a.noticeDays || 90) * s.noticeMult);
+    } else if (['equity','re','credit'].includes(a.type)) {
+      a.returnRate = Math.max(0, (a.returnRate || 0.08) + s.returnRate/10000);
+    } else if (a.type === 'tax' || a.type === 'liability') {
+      a.growthRate = Math.max(-0.1, (a.growthRate || 0.02) + s.taxGrowth/10000);
+    }
+  });
+  closeScenario();
+  render();
+}
+
+function loadPresetScenario(idx) {
+  scenarioShocks = { ...SCENARIOS[idx].shocks };
+  renderScenarioBody();
+}
+
+function renderScenarioBody() {
+  const s = scenarioShocks;
+  // Compute current vs stressed totals
+  const { periods, rows } = computeAll();
+  const baseSummary = computeSummary(periods, rows);
+
+  // Simulate stressed totals in-memory (without mutating assets)
+  const stressedAssets = assets.map(a => {
+    const a2 = { ...a };
+    if (a.type === 'pe') a2.growthRate = Math.max(0, (a.growthRate||0.18) + s.peIrr/10000);
+    else if (a.type === 'hf') { a2.returnRate = Math.max(0,(a.returnRate||0.10)+s.hfReturn/10000); a2.noticeDays = Math.round((a.noticeDays||90)*s.noticeMult); }
+    else if (['equity','re','credit'].includes(a.type)) a2.returnRate = Math.max(0,(a.returnRate||0.08)+s.returnRate/10000);
+    else if (a.type==='tax'||a.type==='liability') a2.growthRate = Math.max(-0.1,(a.growthRate||0.02)+s.taxGrowth/10000);
+    return a2;
+  });
+  const origAssets = assets;
+  assets = stressedAssets;
+  const { periods: sp, rows: sr } = computeAll();
+  const stressSummary = computeSummary(sp, sr);
+  assets = origAssets;
+
+  const deltaNetCf = stressSummary.netCf - baseSummary.netCf;
+  const deltaLiq90 = stressSummary.liq90 - baseSummary.liq90;
+
+  const fmtBps = v => (v >= 0 ? '+' : '') + v + ' bps';
+  const fmtMult = v => v.toFixed(1) + '×';
+
+  document.getElementById('scenarioBody').innerHTML = `
+    <div style="padding:0 24px 16px">
+
+      <!-- Preset chips -->
+      <div style="margin-bottom:16px">
+        <div class="form-label" style="margin-bottom:8px">Quick Scenarios</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          ${SCENARIOS.map((sc,i) => `
+            <button class="btn btn-outline btn-sm" onclick="loadPresetScenario(${i})">${sc.name}</button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Sliders -->
+      <div style="margin:14px 0">
+        <div class="form-label" style="margin-bottom:10px">Custom Shocks</div>
+
+        <div class="stress-slider-row">
+          <div class="stress-slider-label">PE Gross IRR shift</div>
+          <input type="range" min="-1000" max="500" step="25" value="${s.peIrr}"
+            oninput="scenarioShocks.peIrr=parseInt(this.value);document.getElementById('sl_peIrr').textContent=this.value>=0?'+'+this.value+' bps':this.value+' bps';renderScenarioImpact()">
+          <div class="stress-slider-val" id="sl_peIrr">${fmtBps(s.peIrr)}</div>
+        </div>
+        <div class="stress-slider-row">
+          <div class="stress-slider-label">Public/RE/Credit return shift</div>
+          <input type="range" min="-800" max="400" step="25" value="${s.returnRate}"
+            oninput="scenarioShocks.returnRate=parseInt(this.value);document.getElementById('sl_ret').textContent=this.value>=0?'+'+this.value+' bps':this.value+' bps';renderScenarioImpact()">
+          <div class="stress-slider-val" id="sl_ret">${fmtBps(s.returnRate)}</div>
+        </div>
+        <div class="stress-slider-row">
+          <div class="stress-slider-label">Hedge fund return shift</div>
+          <input type="range" min="-1000" max="500" step="25" value="${s.hfReturn}"
+            oninput="scenarioShocks.hfReturn=parseInt(this.value);document.getElementById('sl_hf').textContent=this.value>=0?'+'+this.value+' bps':this.value+' bps';renderScenarioImpact()">
+          <div class="stress-slider-val" id="sl_hf">${fmtBps(s.hfReturn)}</div>
+        </div>
+        <div class="stress-slider-row">
+          <div class="stress-slider-label">Tax/liability growth shift</div>
+          <input type="range" min="-200" max="300" step="25" value="${s.taxGrowth}"
+            oninput="scenarioShocks.taxGrowth=parseInt(this.value);document.getElementById('sl_tax').textContent=this.value>=0?'+'+this.value+' bps':this.value+' bps';renderScenarioImpact()">
+          <div class="stress-slider-val" id="sl_tax">${fmtBps(s.taxGrowth)}</div>
+        </div>
+        <div class="stress-slider-row">
+          <div class="stress-slider-label">HF notice period multiplier</div>
+          <input type="range" min="1" max="4" step="0.5" value="${s.noticeMult}"
+            oninput="scenarioShocks.noticeMult=parseFloat(this.value);document.getElementById('sl_notice').textContent=parseFloat(this.value).toFixed(1)+'×';renderScenarioImpact()">
+          <div class="stress-slider-val" id="sl_notice">${fmtMult(s.noticeMult)}</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Impact summary -->
+      <div style="margin-top:14px">
+        <div class="form-label" style="margin-bottom:10px">Projected Impact</div>
+        <div id="scenarioImpact">
+          ${renderScenarioImpactHTML(baseSummary, stressSummary, deltaNetCf, deltaLiq90)}
+        </div>
+      </div>
+
+      ${scenarioApplied ? `<div style="margin-top:12px;padding:8px 12px;background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.2);border-radius:3px;font-size:0.7rem;color:var(--gold)">⚡ Scenario currently applied to portfolio. Click "Apply to Portfolio" to update, or "Reset to Base" to restore.</div>` : ''}
+    </div>
+  `;
+}
+
+function renderScenarioImpact() {
+  const s = scenarioShocks;
+  const { periods, rows } = computeAll();
+  const baseSummary = computeSummary(periods, rows);
+
+  const stressedAssets = assets.map(a => {
+    const a2 = { ...a };
+    if (a.type === 'pe') a2.growthRate = Math.max(0,(a.growthRate||0.18)+s.peIrr/10000);
+    else if (a.type === 'hf') { a2.returnRate = Math.max(0,(a.returnRate||0.10)+s.hfReturn/10000); a2.noticeDays = Math.round((a.noticeDays||90)*s.noticeMult); }
+    else if (['equity','re','credit'].includes(a.type)) a2.returnRate = Math.max(0,(a.returnRate||0.08)+s.returnRate/10000);
+    else if (a.type==='tax'||a.type==='liability') a2.growthRate = Math.max(-0.1,(a.growthRate||0.02)+s.taxGrowth/10000);
+    return a2;
+  });
+  const origAssets = assets;
+  assets = stressedAssets;
+  const { periods: sp, rows: sr } = computeAll();
+  const stressSummary = computeSummary(sp, sr);
+  assets = origAssets;
+
+  const deltaNetCf = stressSummary.netCf - baseSummary.netCf;
+  const deltaLiq90 = stressSummary.liq90 - baseSummary.liq90;
+  const el = document.getElementById('scenarioImpact');
+  if (el) el.innerHTML = renderScenarioImpactHTML(baseSummary, stressSummary, deltaNetCf, deltaLiq90);
+}
+
+function renderScenarioImpactHTML(base, stressed, deltaNetCf, deltaLiq90) {
+  const rows = [
+    { label: 'Net Cash Flow (total)', base: base.netCf, stressed: stressed.netCf, delta: deltaNetCf },
+    { label: 'Liquid AUM < 90 days', base: base.liq90, stressed: stressed.liq90, delta: deltaLiq90 },
+    { label: 'Total Distributions', base: base.totalIn, stressed: stressed.totalIn, delta: stressed.totalIn - base.totalIn },
+    { label: 'Total Contributions', base: -base.totalOut, stressed: -stressed.totalOut, delta: -(stressed.totalOut - base.totalOut) },
+  ];
+  return rows.map(r => `
+    <div class="stress-result-row">
+      <div class="stress-result-key">${r.label}</div>
+      <div style="display:flex;gap:16px;align-items:center">
+        <div class="stress-result-base">${fmt(r.base)}</div>
+        <div style="color:var(--text3);font-size:0.65rem">→</div>
+        <div class="stress-result-stressed ${r.stressed >= r.base ? 'pos' : 'neg'}">${fmt(r.stressed)}</div>
+        <div class="stress-result-delta ${r.delta >= 0 ? 'pos' : 'neg'}">(${r.delta >= 0 ? '+' : ''}${fmt(r.delta)})</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Also show scenario banner on overview when applied
+function getScenarioBanner() {
+  if (!scenarioApplied) return '';
+  const s = scenarioShocks;
+  const parts = [];
+  if (s.peIrr !== 0) parts.push(`PE IRR ${s.peIrr > 0 ? '+' : ''}${s.peIrr}bps`);
+  if (s.returnRate !== 0) parts.push(`Returns ${s.returnRate > 0 ? '+' : ''}${s.returnRate}bps`);
+  if (s.hfReturn !== 0) parts.push(`HF ${s.hfReturn > 0 ? '+' : ''}${s.hfReturn}bps`);
+  if (s.noticeMult !== 1) parts.push(`Notice ×${s.noticeMult}`);
+  return `<div class="scenario-bar">
+    <span class="scenario-bar-label">⚡ Scenario Active</span>
+    <span class="scenario-bar-desc">${parts.join(' · ')}</span>
+    <button class="btn btn-outline btn-sm" onclick="resetScenario()">Reset</button>
+    <button class="btn btn-outline btn-sm" onclick="openScenario()">Edit</button>
+  </div>`;
+}
+
+// ============================================================
+// API KEY GATE
+// ============================================================
+const KEY_SESSION = 'meridian_api_key';
+
+function getApiKey() { return sessionStorage.getItem(KEY_SESSION) || ''; }
+
+function setApiKey(key) {
+  sessionStorage.setItem(KEY_SESSION, key);
+  updateKeyPill();
+}
+
+function clearApiKey() {
+  sessionStorage.removeItem(KEY_SESSION);
+  updateKeyPill();
+}
+
+function updateKeyPill() {
+  const pill = document.getElementById('keyStatusPill');
+  if (!pill) return;
+  const hasKey = !!getApiKey();
+  pill.className = 'key-status-pill ' + (hasKey ? 'unlocked' : 'locked');
+  pill.textContent = hasKey ? '🔓 API Key ✓' : '🔑 API Key';
+  pill.title = hasKey ? 'API key active — click to clear or update' : 'Set Anthropic API key for PDF import';
+}
+
+function openKeyGate(afterFn) {
+  window._keyGateAfterFn = afterFn || null;
+  const input = document.getElementById('keyInput');
+  if (input) {
+    input.value = getApiKey();
+    input.type = 'password';
+    document.getElementById('keyVisBtn').textContent = 'show';
+    input.classList.remove('error');
+  }
+  document.getElementById('keyGateError').style.display = 'none';
+  // Hide cancel button if no key set yet and called from PDF flow
+  const cancelBtn = document.getElementById('keyGateCancelBtn');
+  if (cancelBtn) cancelBtn.style.display = afterFn && !getApiKey() ? 'none' : '';
+  document.getElementById('keyGateOverlay').classList.remove('hidden');
+  setTimeout(() => input && input.focus(), 80);
+}
+
+function closeKeyGate() {
+  document.getElementById('keyGateOverlay').classList.add('hidden');
+  window._keyGateAfterFn = null;
+}
+
+function toggleKeyVis() {
+  const input = document.getElementById('keyInput');
+  const btn = document.getElementById('keyVisBtn');
+  if (!input) return;
+  const hide = input.type === 'text';
+  input.type = hide ? 'password' : 'text';
+  btn.textContent = hide ? 'show' : 'hide';
+}
+
+function submitApiKey() {
+  const input = document.getElementById('keyInput');
+  const val = (input?.value || '').trim();
+  const errEl = document.getElementById('keyGateError');
+
+  if (!val) {
+    // Treat empty as "clear key"
+    clearApiKey();
+    closeKeyGate();
+    return;
+  }
+
+  if (!val.startsWith('sk-ant-')) {
+    errEl.style.display = 'block';
+    input.classList.add('error');
+    input.focus();
+    return;
+  }
+
+  setApiKey(val);
+  errEl.style.display = 'none';
+  input.classList.remove('error');
+  closeKeyGate();
+
+  // If opened as a gate for PDF import, proceed
+  if (window._keyGateAfterFn) {
+    const fn = window._keyGateAfterFn;
+    window._keyGateAfterFn = null;
+    fn();
+  }
+}
+
+// Gate PDF import behind key check
+const _origOpenPdfImport = openPdfImport;
+function openPdfImport() {
+  if (!getApiKey()) {
+    openKeyGate(() => _origOpenPdfImport());
+    return;
+  }
+  _origOpenPdfImport();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+updateKeyPill();
+render();
+</script>
+</body>
+</html>
